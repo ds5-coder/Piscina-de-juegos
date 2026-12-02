@@ -41,7 +41,10 @@
   .cls { background: var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 10px; text-align:center; border-top:4px solid var(--c); }
   .cls b { display:block; font-size:34px; color:var(--c); line-height:1.1; }
   .cls span { display:block; font-weight:700; font-size:14px; margin-top:4px; }
-  .cls small { color:var(--muted); font-size:12px; }
+  .cls small { color:var(--muted); font-size:12px; display:block; }
+  .cls .done { margin-top:8px; font-size:13px; color:var(--text); }
+  .cls .mini { height:6px; background:#262a27; border-radius:99px; overflow:hidden; margin:6px 6px 0; }
+  .cls .mini i { display:block; height:100%; background:var(--c); border-radius:99px; }
   h2.sec { margin:26px 0 0; font-size:18px; }
   .progressbox {
     background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-top: 18px;
@@ -82,7 +85,7 @@
 
   <section class="grid" id="weekdayGrid"></section>
 
-  <h2 class="sec">📚 Clases que me quedan</h2>
+  <h2 class="sec">📚 Clases que me quedan y las que ya he dado</h2>
   <section class="classes" id="classGrid"></section>
 
   <section class="progressbox">
@@ -215,10 +218,19 @@ function update() {
     `<div class="stat"><b>${counts[i]}</b><span>${n} lectivos</span></div>`
   ).join("");
 
+  // Sesiones ya pasadas por día de la semana (se actualiza cada día).
+  const pastCounts = [0,0,0,0,0];
+  allTeaching.forEach(d => { if (d < referenceDay) pastCounts[(d.getDay()+6)%7]++; });
+
   document.getElementById("classGrid").innerHTML = CLASSES.map(c => {
     const n = c.days.reduce((a, di) => a + counts[di], 0);
-    const perWeek = c.days.length;
-    return `<div class="cls" style="--c:${c.color}"><b>${n}</b><span>${c.name}</span><small>${perWeek} sesiones/semana</small></div>`;
+    const done = c.days.reduce((a, di) => a + pastCounts[di], 0);
+    const tot = done + n;
+    const p = tot ? done / tot * 100 : 0;
+    return `<div class="cls" style="--c:${c.color}"><b>${n}</b><span>${c.name}</span>` +
+      `<small>${c.days.length} sesiones/semana</small>` +
+      `<div class="done">✅ ${done} dadas de ${tot}</div>` +
+      `<div class="mini"><i style="width:${p.toFixed(1)}%"></i></div></div>`;
   }).join("");
 
   const completed = allTeaching.filter(d => d < referenceDay).length;
