@@ -222,9 +222,14 @@ function update() {
   const pastCounts = [0,0,0,0,0];
   allTeaching.forEach(d => { if (d < referenceDay) pastCounts[(d.getDay()+6)%7]++; });
 
-  document.getElementById("classGrid").innerHTML = CLASSES.map(c => {
+  // Ordenadas de más a menos sesiones restantes.
+  const classStats = CLASSES.map(c => {
     const n = c.days.reduce((a, di) => a + counts[di], 0);
     const done = c.days.reduce((a, di) => a + pastCounts[di], 0);
+    return { c, n, done };
+  }).sort((a, b) => b.n - a.n || a.c.name.localeCompare(b.c.name, "es"));
+
+  document.getElementById("classGrid").innerHTML = classStats.map(({ c, n, done }) => {
     const tot = done + n;
     const p = tot ? done / tot * 100 : 0;
     return `<div class="cls" style="--c:${c.color}"><b>${n}</b><span>${c.name}</span>` +
