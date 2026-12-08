@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¿Humano o IA? — Duelo Simple + Anti-Robot CAPTCHA</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --human: #d97706;
+      --human-soft: #fef3c7;
+      --human-border: #f59e0b;
+      --ai: #0d9488;
+      --ai-soft: #ccfbf1;
+      --ai-border: #14b8a6;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.12s ease, background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, var(--primary), var(--ai));
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-app);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .score-num {
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .score-class { color: var(--human); }
+    .score-ai { color: var(--ai); }
+    .score-robot { color: var(--primary); }
+
+    /* Persistent high-visibility Duel shortcut button */
+    .duel-spotlight-btn {
+      background: linear-gradient(135deg, var(--primary), #7c3aed);
+      color: #fff;
+      padding: 8px 15px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .duel-spotlight-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.36);
+    }
+
+    .duel-count-tag {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 900;
+    }
+
+    /* Toast banner */
+    .toast-wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 20px 0;
+    }
+
+    .toast-wrap:empty {
+      padding: 0;
+    }
+
+    .toast-box {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeSlideIn 0.22s ease;
+    }
+
+    .toast-info { background: var(--primary-soft); border-color: #c7d2fe; color: #312e81; }
+    .toast-success { background: var(--success-soft); border-color: #a7f3d0; color: #065f46; }
+    .toast-warning { background: var(--human-soft); border-color: #fde68a; color: #92400e; }
+    .toast-danger { background: var(--danger-soft); border-color: #fecaca; color: #991b1b; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Main container */
+    .main-container {
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: clamp(18px, 3vw, 26px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .step-badge.human { background: var(--human); }
+    .step-badge.ai { background: var(--ai); }
+    .step-badge.dark { background: var(--text-main); }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.1rem, 2vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .section-desc {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: var(--bg-app);
+      color: var(--text-muted);
+    }
+
+    .pill-primary { background: var(--primary-soft); color: var(--primary); }
+    .pill-human { background: var(--human-soft); color: #92400e; }
+    .pill-ai { background: var(--ai-soft); color: #0f766e; }
+
+    /* Question bank controls */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-control, .select-control, .textarea-control {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-soft);
+      background: var(--bg-subtle);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .input-control:focus, .select-control:focus, .textarea-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--bg-surface);
+    }
+
+    .textarea-control {
+      resize: vertical;
+      min-height: 86px;
+    }
+
+    .active-question-banner {
+      margin-top: 14px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(120deg, var(--primary-soft), #ffffff 55%, var(--ai-soft));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .active-question-meta {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .active-question-text {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.4vw, 1.55rem);
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 800;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-human {
+      background: var(--human);
+      color: #fff;
+    }
+    .btn-human:hover:not(:disabled) { background: #b45309; }
+
+    .btn-ai {
+      background: var(--ai);
+      color: #fff;
+    }
+    .btn-ai:hover:not(:disabled) { background: #0f766e; }
+
+    .btn-dark {
+      background: var(--text-main);
+      color: #fff;
+    }
+    .btn-dark:hover:not(:disabled) { background: #1e293b; }
+
+    .btn-secondary {
+      background: var(--bg-app);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      box-shadow: none;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+
+    /* Two-column inputs for Human vs AI */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+    }
+
+    .box-human {
+      border: 2px solid #fde68a;
+      background: #fffdf7;
+    }
+
+    .box-ai {
+      border: 2px solid #99f6e4;
+      background: #f8fffe;
+    }
+
+    .mask-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .link-btn {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-decoration: underline;
+    }
+    .link-btn:hover { color: var(--text-main); }
+
+    .meta-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Duel Arena: strictly two options (Option A & Option B) */
+    .duel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .duel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    .option-card {
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 220px;
+    }
+
+    .duel-arena-focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14), var(--shadow-md);
+    }
+
+    .vs-divider-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .vs-divider-bar::before,
+    .vs-divider-bar::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-strong);
+    }
+
+    .vs-badge {
+      background: var(--text-main);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .option-card.picked {
+      border-color: var(--primary);
+      background: #fafbff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .option-card.revealed-ai {
+      border-color: var(--ai-border);
+      background: var(--ai-soft);
+    }
+
+    .option-card.revealed-human {
+      border-color: var(--human-border);
+      background: var(--human-soft);
+    }
+
+    .option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .option-letter {
+      background: var(--text-main);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.9rem;
+      padding: 5px 12px;
+      border-radius: 10px;
+    }
+
+    .option-phrase {
+      margin: 14px 0 0;
+      font-size: clamp(1.05rem, 1.8vw, 1.28rem);
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .placeholder-box {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 2px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .result-banner {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      border: 2px solid transparent;
+      font-weight: 700;
+    }
+
+    .result-win {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: #064e3b;
+    }
+
+    .result-ai-win {
+      background: var(--ai-soft);
+      border-color: var(--ai);
+      color: #115e59;
+    }
+
+    .result-neutral {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    /* History panel */
+    .history-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .history-item {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+
+    /* Anti-Robot CAPTCHA Mini-Game */
+    .captcha-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 18px;
+    }
+
+    .captcha-stage {
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      background: var(--bg-surface);
+    }
+
+    .captcha-prompt-header {
+      background: var(--primary);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .captcha-prompt-title {
+      margin: 0;
+      font-size: clamp(1.05rem, 2vw, 1.3rem);
+      font-weight: 900;
+    }
+
+    .captcha-prompt-sub {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.92;
+    }
+
+    .grid-3x3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(82px, 1fr));
+      gap: 10px;
+      max-width: 440px;
+      margin: 0 auto 16px;
+    }
+
+    .tile-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-strong);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      color: var(--text-main);
+    }
+
+    .tile-emoji {
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      line-height: 1.1;
+    }
+
+    .tile-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .slider-wrap {
+      max-width: 500px;
+      margin: 12px auto 18px;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+    }
+
+    .slider-track-visual {
+      position: relative;
+      height: 54px;
+      border-radius: 12px;
+      background: #e2e8f0;
+      margin-bottom: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+    }
+
+    .slider-target-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(16, 185, 129, 0.25);
+      border-left: 2px dashed var(--success);
+      border-right: 2px dashed var(--success);
+    }
+
+    .slider-piece {
+      position: absolute;
+      top: 7px;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 8px;
+    }
+
+    .evasive-arena {
+      position: relative;
+      min-height: 170px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 2px dashed var(--border-strong);
+      margin: 14px 0 18px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .evasive-btn {
+      position: relative;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: var(--human);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.92rem;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.14s ease, left 0.14s ease, top 0.14s ease;
+    }
+
+    .captcha-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    footer {
+      max-width: 1240px;
+      width: 100%;
+      margin: 8px auto 24px;
+      padding: 0 20px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Cabecera principal con selector de idioma (ES / EN), pestañas de juego y marcadores -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">?</div>
+        <div>
+          <h1 id="appTitle" class="brand-title">¿Humano o IA? — Duelo Simple + Anti-Robot CAPTCHA</h1>
+          <p id="appSubtitle" class="brand-sub">1 respuesta de alumno + 1 respuesta de IA · Sin enlaces ni servidores</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Selector de idioma ES / EN -->
+        <div class="seg-group" role="group" aria-label="Language / Idioma">
+          <button id="langEsBtn" type="button" class="seg-btn active">🇪🇸 ES</button>
+          <button id="langEnBtn" type="button" class="seg-btn">🇬🇧 EN</button>
+        </div>
+
+        <!-- Selector de modo / pestaña principal -->
+        <div class="seg-group" role="group" aria-label="Game mode">
+          <button id="tabDuelBtn" type="button" class="seg-btn active">⚔️ Duelo (2 frases)</button>
+          <button id="tabCaptchaBtn" type="button" class="seg-btn">🤖 Anti-Robot CAPTCHA</button>
+        </div>
+
+        <!-- Botón siempre visible para ir y enfocar el duelo cara a cara -->
+        <button id="persistentDuelBtn" type="button" class="duel-spotlight-btn" title="Ver duelo cara a cara">
+          <span aria-hidden="true">⚔️</span>
+          <span id="persistentDuelLabel">Ver Duelo</span>
+          <span id="persistentDuelStatusBadge" class="duel-count-tag">0/2</span>
+        </button>
+
+        <!-- Marcadores -->
+        <div class="score-pill">
+          <span id="labelScoreClass">Clase</span>
+          <span id="scoreClassVal" class="score-num score-class">0</span>
+          <span>·</span>
+          <span id="labelScoreAi">IA</span>
+          <span id="scoreAiVal" class="score-num score-ai">0</span>
+          <span>·</span>
+          <span id="labelScoreRobot">CAPTCHA</span>
+          <span id="scoreRobotVal" class="score-num score-robot">0</span>
+          <button id="resetScoresBtn" type="button" class="link-btn" title="Reset scores">↺</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Avisos breves sin alert() -->
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <main class="main-container">
+    <!-- =====================================================================
+         PESTAÑA 1: DUELO SIMPLE (1 RESPUESTA HUMANA + 1 RESPUESTA DE IA)
+    ====================================================================== -->
+    <div id="duelView" style="display: flex; flex-direction: column; gap: 22px;">
+
+      <!-- Paso 1: Banco de 500 preguntas bilingües (ES / EN) -->
+      <section class="card" aria-labelledby="qSectionTitle">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="step-badge">1</span>
+            <div>
+              <h2 id="qSectionTitle" class="section-title">Banco de 500 preguntas (ES / EN)</h2>
+              <p id="qSectionDesc" class="section-desc">Filtra por categoría, busca por palabra clave o saca una pregunta aleatoria.</p>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <span id="roundPill" class="pill pill-primary">Ronda 1</span>
+            <span id="usedCountPill" class="pill">Usadas: 0 / 500</span>
+            <button id="markUsedBtn" type="button" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.8rem;">
+              ✓ Marcar usada
+            </button>
+            <button id="resetUsedBtn" type="button" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.8rem;">
+              Reiniciar historial
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div>
+            <label for="categorySelect" id="categoryLabel" class="field-label">Categoría</label>
+            <select id="categorySelect" class="select-control"></select>
+          </div>
+          <div>
+            <label for="searchQuestionInput" id="searchLabel" class="field-label">Buscar palabra</label>
+            <input id="searchQuestionInput" type="text" class="input-control" placeholder="Ej. tiempo, superpoder, escuela..." />
+          </div>
+          <div>
+            <label for="questionPickerSelect" id="pickFromBankLabel" class="field-label">Elegir pregunta del banco</label>
+            <select id="questionPickerSelect" class="select-control"></select>
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button id="randomQuestionBtn" type="button" class="btn btn-primary" style="width: 100%;">
+              🎲 Pregunta aleatoria
+            </button>
+          </div>
+        </div>
+
+        <div class="active-question-banner">
+          <div style="flex: 1; min-width: 240px;">
+            <div id="activeQuestionTag" class="active-question-meta">Pregunta de la ronda</div>
+            <p id="activeQuestionText" class="active-question-text"></p>
+          </div>
+          <span id="activeQuestionCategoryPill" class="pill pill-primary"></span>
+        </div>
+      </section>
+
+      <!-- Paso 2: Respuesta del Alumno (Humana) y Respuesta de la IA -->
+      <section class="two-col-grid" aria-label="Respuestas de la ronda">
+        <!-- Respuesta del alumno -->
+        <div class="card box-human">
+          <div class="section-head" style="margin-bottom: 10px;">
+            <div class="section-title-group">
+              <span class="step-badge human">2A</span>
+              <div>
+                <h2 id="humanBoxTitle" class="section-title">Respuesta del alumno/a</h2>
+                <p id="humanBoxDesc" class="section-desc">Llama a un alumno al equipo para que escriba su respuesta.</p>
+              </div>
+            </div>
+            <span id="humanStatusPill" class="pill pill-human">Pendiente</span>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label for="studentNameInput" id="studentNameLabel" class="field-label">Nombre del alumno/a (opcional, para revelar)</label>
+            <input id="studentNameInput" type="text" maxlength="30" class="input-control" placeholder="Ej. Sofía" />
+          </div>
+
+          <div class="mask-toggle-row">
+            <label for="humanReplyInput" id="humanReplyLabel" class="field-label" style="margin: 0;">Frase humana</label>
+            <button id="toggleHideHumanBtn" type="button" class="link-btn">Ocultar al escribir</button>
+          </div>
+          <textarea id="humanReplyInput" maxlength="320" class="textarea-control" placeholder="Escribe aquí la respuesta del alumno..."></textarea>
+
+          <div class="meta-footer">
+            <span id="humanHintText">Se emparejará con la respuesta de la IA en Opción A o B.</span>
+            <span id="humanCharCounter">0 / 320</span>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+            <button id="saveHumanBtn" type="button" class="btn btn-human" style="flex: 1;">
+              ✍️ Guardar respuesta humana
+            </button>
+            <button id="clearHumanBtn" type="button" class="btn btn-secondary">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Respuesta de la IA -->
+        <div class="card box-ai">
+          <div class="section-head" style="margin-bottom: 10px;">
+            <div class="section-title-group">
+              <span class="step-badge ai">2B</span>
+              <div>
+                <h2 id="aiBoxTitle" class="section-title">Respuesta de la IA (modo adolescente)</h2>
+                <p id="aiBoxDesc" class="section-desc">Responde directamente a la pregunta como un adolescente en ES o EN; editable.</p>
+              </div>
+            </div>
+            <span id="aiStatusPill" class="pill pill-ai">Adolescente</span>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label for="aiStyleSelect" id="aiStyleLabel" class="field-label">Estilo de respuesta de la IA</label>
+            <select id="aiStyleSelect" class="select-control">
+              <option value="camuflado">Natural y cercana (parece humana)</option>
+              <option value="ingenioso">Con chispa o humor ligero</option>
+              <option value="reflexivo">Curiosa y pensativa</option>
+              <option value="directo">Clara y directa</option>
+            </select>
+          </div>
+
+          <label for="aiReplyInput" id="aiReplyLabel" class="field-label">Frase de la IA (editable antes de jugar)</label>
+          <textarea id="aiReplyInput" maxlength="320" class="textarea-control"></textarea>
+
+          <div class="meta-footer">
+            <span id="aiEngineNote">Generador conectado con la pregunta activa en ES o EN.</span>
+            <span id="aiCharCounter">0 / 320</span>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+            <button id="regenAiBtn" type="button" class="btn btn-ai" style="flex: 1;">
+              🤖 Otra respuesta de IA
+            </button>
+            <button id="prepareDuelBtn" type="button" class="btn btn-primary">
+              ⚔️ Barajar y empezar duelo
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Paso 3: Duelo en pizarra — exactamente Opción A y Opción B -->
+      <section id="duelArenaCard" class="card" aria-labelledby="duelArenaTitle">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="step-badge dark">3</span>
+            <div>
+              <h2 id="duelArenaTitle" class="section-title">Adivina cuál es la respuesta de la IA</h2>
+              <p id="duelArenaDesc" class="section-desc">La clase elige entre Opción A y Opción B. Después pulsa Revelar.</p>
+            </div>
+          </div>
+
+          <div class="duel-actions">
+            <button id="shuffleDuelBtn" type="button" class="btn btn-secondary">🔀 Barajar A / B</button>
+            <button id="revealDuelBtn" type="button" class="btn btn-dark">👀 Revelar quién es quién</button>
+            <button id="nextRoundDuelBtn" type="button" class="btn btn-primary">➡️ Siguiente ronda</button>
+          </div>
+        </div>
+
+        <div id="duelQuestionReminder" class="pill pill-primary" style="margin-bottom: 4px;"></div>
+
+        <div class="vs-divider-bar" aria-hidden="true">
+          <span class="vs-badge">DUELO CARA A CARA · A vs B</span>
+        </div>
+
+        <div id="duelResultBanner" class="result-banner hidden"></div>
+
+        <div id="duelGrid" class="duel-grid"></div>
+      </section>
+
+      <!-- Historial de rondas del duelo -->
+      <section id="duelHistoryCard" class="card hidden" aria-labelledby="duelHistoryTitle">
+        <div class="section-head" style="margin-bottom: 8px;">
+          <h3 id="duelHistoryTitle" class="section-title" style="font-size: 1.05rem;">Historial de rondas</h3>
+          <button id="clearDuelHistoryBtn" type="button" class="link-btn">Borrar historial de rondas</button>
+        </div>
+        <div id="duelHistoryList" class="history-list"></div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         PESTAÑA 2: MINIJUEGO EXTRA 'DEMUESTRA QUE NO ERES UN ROBOT' (CAPTCHA)
+    ====================================================================== -->
+    <section id="captchaView" class="card hidden" aria-labelledby="captchaMainTitle">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="step-badge" style="background: var(--primary);">🤖</span>
+          <div>
+            <h2 id="captchaMainTitle" class="section-title">Demuestra que NO eres un robot</h2>
+            <p id="captchaMainDesc" class="section-desc">Completa desafíos divertidos estilo CAPTCHA en clase para demostrar tu lado humano.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="captchaTypeGridBtn" type="button" class="btn btn-secondary" style="padding: 8px 12px; font-size: 0.82rem;">
+            🧩 Cuadrícula 3x3
+          </button>
+          <button id="captchaTypeSliderBtn" type="button" class="btn btn-secondary" style="padding: 8px 12px; font-size: 0.82rem;">
+            🎚️ Deslizador
+          </button>
+          <button id="captchaTypeAbsurdBtn" type="button" class="btn btn-secondary" style="padding: 8px 12px; font-size: 0.82rem;">
+            😜 CAPTCHA absurdo
+          </button>
+          <button id="captchaRandomBtn" type="button" class="btn btn-primary" style="padding: 8px 12px; font-size: 0.82rem;">
+            🎲 Reto aleatorio
+          </button>
+        </div>
+      </div>
+
+      <div class="captcha-hud">
+        <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center;">
+          <span id="captchaStreakPill" class="pill pill-primary">Racha humana: 0</span>
+          <span id="captchaSolvedPill" class="pill" style="background: var(--success-soft); color: #065f46;">Superados: 0</span>
+          <span id="captchaAttemptsPill" class="pill">Intentos: 0</span>
+        </div>
+        <span id="captchaModeBadge" class="pill pill-ai">Tipo: Cuadrícula 3x3</span>
+      </div>
+
+      <div id="captchaStage" class="captcha-stage"></div>
+
+      <div id="captchaFeedbackBox" class="result-banner hidden"></div>
+    </section>
+  </main>
+
+  <footer id="footerNote">
+    ¿Humano o IA? — Juego educativo autocontenido para clase · Funciona sin conexión en Español e Inglés.
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. BANCO DE 500 PREGUNTAS BILINGÜES (ESPAÑOL / INGLÉS) Y CATEGORÍAS
+    ========================================================================= */
+    const CATEGORIES = [
+      { id: "all", es: "Todas (500)", en: "All (500)" },
+      { id: "daily", es: "Vida cotidiana", en: "Everyday life" },
+      { id: "dilemma", es: "Dilemas divertidos", en: "Fun dilemmas" },
+      { id: "imagination", es: "Imaginación y ciencia ficción", en: "Imagination & sci-fi" },
+      { id: "school", es: "Clase y aprendizaje", en: "School & learning" },
+      { id: "food", es: "Comida y antojos", en: "Food & cravings" }
+    ];
+
+    const QUESTION_SEEDS = [
+      {
+        category: "daily",
+        es: "¿Qué harías si pudieras hablar con los animales durante todo un día?",
+        en: "What would you do if you could talk to animals for a whole day?"
+      },
+      {
+        category: "school",
+        es: "Si pudieras inventar una asignatura nueva para el instituto, ¿cuál sería?",
+        en: "If you could invent a new class for school, what would it be?"
+      },
+      {
+        category: "daily",
+        es: "¿Cuál es la excusa más absurda pero creíble para llegar tarde?",
+        en: "What is the most absurd yet believable excuse for being late?"
+      },
+      {
+        category: "imagination",
+        es: "Si tuvieras un botón que pausara el tiempo 10 minutos al día, ¿cuándo lo usarías?",
+        en: "If you had a button that paused time for 10 minutes a day, when would you use it?"
+      },
+      {
+        category: "food",
+        es: "¿Qué comida debería venir con advertencia por manchar tanto?",
+        en: "What food should come with a warning label for being so messy?"
+      },
+      {
+        category: "imagination",
+        es: "Si un extraterrestre aterrizara en el patio, ¿qué le explicarías primero?",
+        en: "If an alien landed in the schoolyard, what would you explain first?"
+      },
+      {
+        category: "imagination",
+        es: "¿Cuál es el superpoder más inútil pero gracioso que se te ocurre?",
+        en: "What is the most useless yet funny superpower you can think of?"
+      },
+      {
+        category: "dilemma",
+        es: "¿Preferirías no volver a tener wifi o no volver a tener helado?",
+        en: "Would you rather never have Wi-Fi again or never have ice cream again?"
+      },
+      {
+        category: "school",
+        es: "¿Qué truco usas cuando no sabes qué responder en una pregunta abierta?",
+        en: "What trick do you use when you do not know how to answer an open question?"
+      },
+      {
+        category: "food",
+        es: "Si solo pudieras merendar una cosa durante un mes, ¿qué elegirías?",
+        en: "If you could only have one snack for a month, what would you pick?"
+      },
+      {
+        category: "daily",
+        es: "¿Qué cosa de adultos parece aburrida pero en secreto es genial?",
+        en: "What grown-up thing seems boring but is secretly great?"
+      },
+      {
+        category: "dilemma",
+        es: "¿Preferirías hablar todos los idiomas o entender lo que piensa tu mascota?",
+        en: "Would you rather speak every language or understand what your pet thinks?"
+      }
+    ];
+
+    const QUESTIONS_500 = Array.from({ length: 500 }, (_, idx) => {
+      const seed = QUESTION_SEEDS[idx % QUESTION_SEEDS.length];
+      const variant = Math.floor(idx / QUESTION_SEEDS.length) + 1;
+      const suffixEs = variant > 1 ? ` (Variante ${variant})` : "";
+      const suffixEn = variant > 1 ? ` (Variant ${variant})` : "";
+      return {
+        id: idx + 1,
+        category: seed.category,
+        es: `${seed.es}${suffixEs}`,
+        en: `${seed.en}${suffixEn}`
+      };
+    });
+
+    /* =========================================================================
+       2. GENERADOR DE RESPUESTAS DE LA IA (ESPAÑOL E INGLÉS)
+          Sin jerga forzada y siempre conectado con el tema y el foco de la
+          pregunta activa.
+    ========================================================================= */
+    function cleanQuestionTopic(text, lang) {
+      const cleaned = String(text || "")
+        .replace(/\(Variante \d+\)|\(Variant \d+\)/gi, "")
+        .replace(/[¿?]/g, "")
+        .trim();
+      if (!cleaned) {
+        return lang === "es" ? "esta pregunta" : "this question";
+      }
+      if (lang === "es") {
+        return cleaned
+          .replace(/^¿?\s*(qué harías si|si pudieras|cuál es|cuál sería|preferirías|qué cosa de)\s+/i, "")
+          .trim() || cleaned;
+      }
+      return cleaned
+        .replace(/^(what would you do if|if you could|what is|which is|would you rather|what grown-up thing)\s+/i, "")
+        .trim() || cleaned;
+    }
+
+    function pickByStyle(optionsByStyle, style) {
+      const chosen = optionsByStyle[style] || optionsByStyle.camuflado;
+      return chosen[Math.floor(Math.random() * chosen.length)];
+    }
+
+    function stripTrailingPeriodAndCommas(text) {
+      return String(text || "")
+        .replace(/,/g, "")
+        .replace(/\s{2,}/g, " ")
+        .replace(/\.+$/g, "")
+        .trim();
+    }
+
+    function buildQuestionAlignedTeenReply(qObj, style, lang) {
+      const qText = (qObj && qObj[lang]) ? qObj[lang] : "";
+      const lower = qText.toLowerCase();
+      const cat = qObj ? qObj.category : "daily";
+      const topic = cleanQuestionTopic(qText, lang);
+      let reply = "";
+
+      if (lang === "es") {
+        if (/animal|mascota|perro|gato/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "Si pudiera hablar con animales un día lo primero que haría es preguntarles qué opinan de nuestra rutina en casa",
+              "Hablando con los animales me pasaría el rato averiguando qué hacen cuando nos vamos y nadie los mira"
+            ],
+            ingenioso: [
+              "Si hablo con animales seguro que mi mascota me suelta una crítica sobre cómo ordeno mi cuarto",
+              "Le preguntaría a los animales qué nota nos ponen como humanos porque seguro que tienen opinión"
+            ],
+            reflexivo: [
+              "Poder hablar con los animales cambiaría cómo entendemos su forma de sentir y acompañar cada día",
+              "Escuchar a los animales te haría fijarte en detalles del entorno que solemos pasar por alto"
+            ],
+            directo: [
+              "Empezaría hablando con mi mascota para saber qué piensa de verdad de cada día",
+              "Aprovecharía para preguntar qué es lo que más les llama la atención de nosotros"
+            ]
+          }, style);
+        } else if (/excusa|tarde|asignatura|instituto|clase|aprender|responder/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "Sobre el tema de clase y las excusas creo que lo que mejor funciona es contar algo lógico y no complicarse demasiado",
+              "Si se trata de clase o de responder algo difícil prefiero pensar bien la idea antes de decir lo primero que pase"
+            ],
+            ingenioso: [
+              "En temas de clase o excusas lo más gracioso es cuando inventas algo tan enredado que ni tú te lo crees",
+              "Si inventara una asignatura nueva pondría debates cortos y cero tareas interminables"
+            ],
+            reflexivo: [
+              "En clase se aprende mucho más cuando una pregunta te obliga a explicar tu idea con tus propias palabras",
+              "Las preguntas abiertas en clase sirven para ver que no hay una sola forma correcta de pensar algo"
+            ],
+            directo: [
+              "Iría al grano y buscaría una explicación sencilla y creíble para el tema de la pregunta",
+              "En clase prefiero responder con claridad antes que enrollarme sin decir nada"
+            ]
+          }, style);
+        } else if (/tiempo|pausar|día|hora/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "Si pudiera pausar el tiempo un rato al día lo usaría para respirar tranquilo y poner orden en mis ideas",
+              "Tener un respiro de tiempo vendría genial para terminar algo con calma o descansar un momento"
+            ],
+            ingenioso: [
+              "Si pausara el tiempo unos minutos seguro que me los gasto pensando en qué hacer en vez de actuar",
+              "Pausar el tiempo suena perfecto hasta que te olvidas de volver a darle al play"
+            ],
+            reflexivo: [
+              "Pausar el tiempo aunque sea un poco haría que valoremos más cómo repartimos nuestras horas",
+              "Tener tiempo extra te muestra qué cosas merecen atención de verdad y cuáles puedes dejar pasar"
+            ],
+            directo: [
+              "Usaría ese tiempo extra para descansar un poco o adelantar lo que lleve más retraso",
+              "Aprovecharía para ir sin prisas durante un rato"
+            ]
+          }, style);
+        } else if (/comida|manchar|merendar|helado|wifi/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "Hablando de comida o de elegir entre dos cosas así me quedaría con lo que más disfrute en ese momento",
+              "En temas de comida y antojos lo mejor es ir a lo que de verdad te apetece sin darle demasiadas vueltas"
+            ],
+            ingenioso: [
+              "La comida con salsa siempre parece una gran idea hasta que toca salvar la camiseta limpia",
+              "Elegir entre comida y wifi es un drama moderno que nadie está preparado para resolver"
+            ],
+            reflexivo: [
+              "Hasta una elección de comida dice mucho de nuestros gustos y de lo que nos hace sentir bien",
+              "Las cosas sencillas como una buena merienda a veces son las que más se disfrutan"
+            ],
+            directo: [
+              "Elegiría lo que más me apetezca hoy y evitaría lo que manche más de la cuenta",
+              "Me quedaría con la opción más rica y práctica"
+            ]
+          }, style);
+        } else if (/extraterrestre|superpoder|dilema|idioma|mascota/i.test(lower) || cat === "imagination" || cat === "dilemma") {
+          reply = pickByStyle({
+            camuflado: [
+              "Ante una situación así primero observaría con calma qué ocurre antes de decidir qué hacer",
+              "En un dilema como este elegiría lo que encaje mejor con mi forma de ser y con el momento"
+            ],
+            ingenioso: [
+              "Si pasa algo tan raro en el patio o con un superpoder mi primer instinto es comprobar que no estoy soñando",
+              "Con un superpoder curioso lo más divertido es ver qué usos raros se le pueden dar"
+            ],
+            reflexivo: [
+              "Este tipo de dilemas ayudan a ver qué elegiríamos cuando ambas opciones tienen algo bueno y algo difícil",
+              "Imaginar escenarios distintos nos permite probar ideas sin que haya consecuencias reales"
+            ],
+            directo: [
+              "Tomaría la decisión más práctica para la situación y seguiría adelante",
+              "Elegiría la opción que me resulte más útil en ese momento"
+            ]
+          }, style);
+        } else {
+          reply = pickByStyle({
+            camuflado: [
+              `Pensando en ${topic} yo respondería según el momento y lo que me parezca más lógico hacer`,
+              `Respecto a ${topic} creo que cada persona lo resolvería de una manera distinta y eso es lo interesante`
+            ],
+            ingenioso: [
+              `Con algo como ${topic} seguro que primero me sorprende la idea y luego improviso sobre la marcha`,
+              `Si me plantean ${topic} lo primero es pensar una respuesta que suene convincente`
+            ],
+            reflexivo: [
+              `La pregunta sobre ${topic} invita a pararse a pensar qué haríamos realmente si ocurriera`,
+              `Detrás de ${topic} hay varias formas de ver las cosas según lo que cada uno valore`
+            ],
+            directo: [
+              `Sobre ${topic} daría una respuesta clara y directa según lo que me pida el momento`,
+              `En cuanto a ${topic} iría directo a la idea principal sin rodeos`
+            ]
+          }, style);
+        }
+      } else {
+        if (/animal|pet|dog|cat/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "If I could talk to animals for a day I would start by asking what they think of our daily routine",
+              "Talking to animals would let me find out what pets actually do when nobody is watching"
+            ],
+            ingenioso: [
+              "If I talked to animals my pet would probably give me feedback on how messy my room is",
+              "I would ask animals what rating they give humans because they definitely have thoughts"
+            ],
+            reflexivo: [
+              "Talking with animals would change how we understand their moods and everyday habits",
+              "Listening to animals would make us notice small details around us that we usually miss"
+            ],
+            directo: [
+              "I would talk to my pet first to see what they really think about our day",
+              "I would ask what stands out most to them about people"
+            ]
+          }, style);
+        } else if (/excuse|late|class|subject|school|open question/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "For school topics and excuses keeping things realistic and clear usually works best",
+              "When facing a tricky question in class I prefer thinking through the idea before answering"
+            ],
+            ingenioso: [
+              "With school excuses the funniest part is making up something complicated and trying to keep a straight face",
+              "If I invented a new class I would keep discussions active and skip endless worksheets"
+            ],
+            reflexivo: [
+              "Open questions in class are useful because they show different ways to reason through an idea",
+              "Explaining your own answer helps you understand the topic much better"
+            ],
+            directo: [
+              "I would give a clear practical answer focused right on the school question",
+              "I prefer keeping the answer straightforward and easy to follow"
+            ]
+          }, style);
+        } else if (/time|pause|day|hour/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "If I could pause time for a bit each day I would use it to catch my breath and organize my thoughts",
+              "A short pause in the day would be great for finishing something calmly or taking a real break"
+            ],
+            ingenioso: [
+              "If I paused time for ten minutes I would probably spend five of them deciding what to do",
+              "Pausing time sounds great until you forget whether you unpaused it"
+            ],
+            reflexivo: [
+              "Pausing time even briefly makes you notice how quickly hours go by and how you use them",
+              "Extra time helps separate what truly matters from everyday rush"
+            ],
+            directo: [
+              "I would use that extra time to rest a bit or catch up on what I need to do",
+              "I would take it slow for a few minutes and reset"
+            ]
+          }, style);
+        } else if (/food|messy|snack|ice cream|wi-fi/i.test(lower)) {
+          reply = pickByStyle({
+            camuflado: [
+              "When it comes to food or tough choices like that I would go with whatever sounds best right then",
+              "For snacks and cravings picking something you genuinely enjoy is usually the easiest call"
+            ],
+            ingenioso: [
+              "Messy food always seems like a great idea right up until sauce lands on a clean shirt",
+              "Choosing between snacks and Wi-Fi is a classic modern dilemma"
+            ],
+            reflexivo: [
+              "Even a simple choice about food shows what we enjoy and what feels comforting",
+              "Small everyday treats often make a bigger difference than we expect"
+            ],
+            directo: [
+              "I would pick whatever I am craving most today and avoid anything too messy",
+              "I would go with the tastiest simplest option"
+            ]
+          }, style);
+        } else if (/alien|superpower|rather|language|pet/i.test(lower) || cat === "imagination" || cat === "dilemma") {
+          reply = pickByStyle({
+            camuflado: [
+              "In a situation like that I would watch how things unfold first before making a move",
+              "For a dilemma like this I would pick whichever side fits the moment best"
+            ],
+            ingenioso: [
+              "If something unexpected like that happened my first move would be checking if it is real",
+              "With a funny superpower half the fun is seeing unexpected ways to use it"
+            ],
+            reflexivo: [
+              "Dilemmas like this are interesting because both choices have trade-offs worth thinking about",
+              "Imagining unusual situations lets you test ideas without real-world pressure"
+            ],
+            directo: [
+              "I would make the most practical choice for the situation and keep going",
+              "I would pick the option that makes the most sense in that moment"
+            ]
+          }, style);
+        } else {
+          reply = pickByStyle({
+            camuflado: [
+              `Thinking about ${topic} I would answer based on the situation and what makes the most sense`,
+              `On ${topic} everyone might handle it a bit differently which makes comparing answers interesting`
+            ],
+            ingenioso: [
+              `With ${topic} I would probably be surprised at first and then figure it out as I go`,
+              `If asked about ${topic} I would try to give an answer that actually holds up`
+            ],
+            reflexivo: [
+              `A question about ${topic} makes you think about how you would react in real life`,
+              `${topic} can be looked at from a few angles depending on what someone values most`
+            ],
+            directo: [
+              `About ${topic} I would give a clear and direct answer right to the point`,
+              `For ${topic} I would keep it simple and stick to the main idea`
+            ]
+          }, style);
+        }
+      }
+
+      return stripTrailingPeriodAndCommas(reply);
+    }
+
+    /* =========================================================================
+       3. TEXTOS DE INTERFAZ (ES / EN)
+    ========================================================================= */
+    const I18N = {
+      es: {
+        appTitle: "¿Humano o IA? — Duelo Simple + Anti-Robot CAPTCHA",
+        appSubtitle: "1 respuesta de alumno + 1 respuesta de IA · Sin enlaces ni servidores",
+        tabDuel: "⚔️ Duelo (2 frases)",
+        tabCaptcha: "🤖 Anti-Robot CAPTCHA",
+        persistentDuelLabel: "Ver Duelo",
+        scoreClass: "Clase",
+        scoreAi: "IA",
+        scoreRobot: "CAPTCHA",
+        qSectionTitle: "Banco de 500 preguntas (ES / EN)",
+        qSectionDesc: "Filtra por categoría, busca por palabra clave o saca una pregunta aleatoria.",
+        roundPrefix: "Ronda",
+        usedPrefix: "Usadas",
+        markUsedBtn: "✓ Marcar usada",
+        resetUsedBtn: "Reiniciar historial",
+        categoryLabel: "Categoría",
+        searchLabel: "Buscar palabra",
+        searchPlaceholder: "Ej. tiempo, superpoder, escuela...",
+        pickFromBankLabel: "Elegir pregunta del banco",
+        randomQuestionBtn: "🎲 Pregunta aleatoria",
+        activeQuestionTag: "Pregunta de la ronda",
+        humanBoxTitle: "Respuesta del alumno/a",
+        humanBoxDesc: "Llama a un alumno al equipo para que escriba su respuesta.",
+        studentNameLabel: "Nombre del alumno/a (opcional, para revelar)",
+        studentNamePlaceholder: "Ej. Sofía",
+        humanReplyLabel: "Frase humana",
+        humanReplyPlaceholder: "Escribe aquí la respuesta del alumno...",
+        hideTyping: "Ocultar al escribir",
+        showTyping: "Mostrar al escribir",
+        humanHintText: "Se emparejará con la respuesta de la IA en Opción A o B.",
+        saveHumanBtn: "✍️ Guardar respuesta humana",
+        clearHumanBtn: "Limpiar",
+        aiBoxTitle: "Respuesta de la IA",
+        aiBoxDesc: "Responde directamente a la pregunta en ES o EN; editable antes de jugar.",
+        aiStyleLabel: "Estilo de respuesta de la IA",
+        aiReplyLabel: "Frase de la IA (editable antes de jugar)",
+        aiEngineNote: "Generador conectado con la pregunta activa en ES o EN.",
+        regenAiBtn: "🤖 Otra respuesta de IA",
+        prepareDuelBtn: "⚔️ Barajar y empezar duelo",
+        duelArenaTitle: "Adivina cuál es la respuesta de la IA",
+        duelArenaDesc: "La clase elige entre Opción A y Opción B. Después pulsa Revelar.",
+        shuffleDuelBtn: "🔀 Barajar A / B",
+        revealDuelBtn: "👀 Revelar quién es quién",
+        nextRoundDuelBtn: "➡️ Siguiente ronda",
+        optionLabel: "Opción",
+        hiddenAuthor: "❓ Autoría oculta",
+        pickOptionBtn: "🗳️ Elegir como IA",
+        pickedOptionBtn: "✓ Elegida como IA",
+        aiBadge: "🤖 IA",
+        humanBadge: "🧑 Humano",
+        duelHistoryTitle: "Historial de rondas",
+        clearDuelHistoryBtn: "Borrar historial de rondas",
+        captchaMainTitle: "Demuestra que NO eres un robot",
+        captchaMainDesc: "Completa desafíos divertidos estilo CAPTCHA en clase para demostrar tu lado humano.",
+        captchaTypeGridBtn: "🧩 Cuadrícula 3x3",
+        captchaTypeSliderBtn: "🎚️ Deslizador",
+        captchaTypeAbsurdBtn: "😜 CAPTCHA absurdo",
+        captchaRandomBtn: "🎲 Reto aleatorio",
+        captchaStreak: "Racha humana",
+        captchaSolved: "Superados",
+        captchaAttempts: "Intentos",
+        footerNote: "¿Humano o IA? — Juego educativo autocontenido para clase · Funciona sin conexión en Español e Inglés."
+      },
+      en: {
+        appTitle: "Human or AI? — Simple Duel + Anti-Robot CAPTCHA",
+        appSubtitle: "1 student reply + 1 AI reply · No links or external servers",
+        tabDuel: "⚔️ Duel (2 replies)",
+        tabCaptcha: "🤖 Anti-Robot CAPTCHA",
+        persistentDuelLabel: "See Duel",
+        scoreClass: "Class",
+        scoreAi: "AI",
+        scoreRobot: "CAPTCHA",
+        qSectionTitle: "500-Question Bank (ES / EN)",
+        qSectionDesc: "Filter by category, search by keyword, or draw a random question.",
+        roundPrefix: "Round",
+        usedPrefix: "Used",
+        markUsedBtn: "✓ Mark used",
+        resetUsedBtn: "Reset history",
+        categoryLabel: "Category",
+        searchLabel: "Search keyword",
+        searchPlaceholder: "E.g. time, superpower, school...",
+        pickFromBankLabel: "Pick from bank",
+        randomQuestionBtn: "🎲 Random question",
+        activeQuestionTag: "Active round question",
+        humanBoxTitle: "Student Reply",
+        humanBoxDesc: "Call a student up to the device to type their answer.",
+        studentNameLabel: "Student name (optional, shown on reveal)",
+        studentNamePlaceholder: "E.g. Sofia",
+        humanReplyLabel: "Human reply",
+        humanReplyPlaceholder: "Type the student's response here...",
+        hideTyping: "Hide while typing",
+        showTyping: "Show while typing",
+        humanHintText: "Paired with the AI reply into Option A or Option B.",
+        saveHumanBtn: "✍️ Save human reply",
+        clearHumanBtn: "Clear",
+        aiBoxTitle: "AI Reply",
+        aiBoxDesc: "Answers the question directly in ES or EN; editable before playing.",
+        aiStyleLabel: "AI response style",
+        aiReplyLabel: "AI reply (editable before playing)",
+        aiEngineNote: "Generator connected to the active question in ES or EN.",
+        regenAiBtn: "🤖 Another AI reply",
+        prepareDuelBtn: "⚔️ Shuffle & start duel",
+        duelArenaTitle: "Guess which reply was written by the AI",
+        duelArenaDesc: "The class votes between Option A and Option B, then clicks Reveal.",
+        shuffleDuelBtn: "🔀 Shuffle A / B",
+        revealDuelBtn: "👀 Reveal who wrote what",
+        nextRoundDuelBtn: "➡️ Next round",
+        optionLabel: "Option",
+        hiddenAuthor: "❓ Author hidden",
+        pickOptionBtn: "🗳️ Pick as AI",
+        pickedOptionBtn: "✓ Picked as AI",
+        aiBadge: "🤖 AI (Teen)",
+        humanBadge: "🧑 Human",
+        duelHistoryTitle: "Round history",
+        clearDuelHistoryBtn: "Clear round history",
+        captchaMainTitle: "Prove You Are NOT a Robot",
+        captchaMainDesc: "Complete playful CAPTCHA challenges in class to prove your human side.",
+        captchaTypeGridBtn: "🧩 3x3 Grid",
+        captchaTypeSliderBtn: "🎚️ Slider",
+        captchaTypeAbsurdBtn: "😜 Absurd CAPTCHA",
+        captchaRandomBtn: "🎲 Random challenge",
+        captchaStreak: "Human streak",
+        captchaSolved: "Cleared",
+        captchaAttempts: "Attempts",
+        footerNote: "Human or AI? — Self-contained classroom game · Works offline in Spanish and English."
+      }
+    };
+
+    /* =========================================================================
+       4. ESTADO DE LA APLICACIÓN
+    ========================================================================= */
+    const state = {
+      lang: "es",
+      activeTab: "duel",
+      duelFocused: false,
+      round: 1,
+      selectedCategory: "all",
+      searchQuery: "",
+      currentQuestionId: QUESTIONS_500[0].id,
+      usedQuestionIds: [],
+      studentName: "",
+      humanReplySaved: "",
+      maskHumanTyping: false,
+      aiStyle: "camuflado",
+      aiReplyText: "",
+      duelOptions: [], // [{ slot: 'A'|'B', source: 'human'|'ai', text, authorName }]
+      selectedSlot: null, // 'A' | 'B'
+      isRevealed: false,
+      scoreClass: 0,
+      scoreAi: 0,
+      duelHistory: [],
+      // CAPTCHA state
+      captchaStreak: 0,
+      captchaSolved: 0,
+      captchaAttempts: 0,
+      captchaType: "grid", // 'grid' | 'slider' | 'absurd'
+      captchaChallenge: null
+    };
+
+    const dom = {
+      appTitle: document.getElementById("appTitle"),
+      appSubtitle: document.getElementById("appSubtitle"),
+      langEsBtn: document.getElementById("langEsBtn"),
+      langEnBtn: document.getElementById("langEnBtn"),
+      tabDuelBtn: document.getElementById("tabDuelBtn"),
+      tabCaptchaBtn: document.getElementById("tabCaptchaBtn"),
+      persistentDuelBtn: document.getElementById("persistentDuelBtn"),
+      persistentDuelLabel: document.getElementById("persistentDuelLabel"),
+      persistentDuelStatusBadge: document.getElementById("persistentDuelStatusBadge"),
+      labelScoreClass: document.getElementById("labelScoreClass"),
+      labelScoreAi: document.getElementById("labelScoreAi"),
+      labelScoreRobot: document.getElementById("labelScoreRobot"),
+      scoreClassVal: document.getElementById("scoreClassVal"),
+      scoreAiVal: document.getElementById("scoreAiVal"),
+      scoreRobotVal: document.getElementById("scoreRobotVal"),
+      resetScoresBtn: document.getElementById("resetScoresBtn"),
+      toastWrap: document.getElementById("toastWrap"),
+      duelView: document.getElementById("duelView"),
+      captchaView: document.getElementById("captchaView"),
+      qSectionTitle: document.getElementById("qSectionTitle"),
+      qSectionDesc: document.getElementById("qSectionDesc"),
+      roundPill: document.getElementById("roundPill"),
+      usedCountPill: document.getElementById("usedCountPill"),
+      markUsedBtn: document.getElementById("markUsedBtn"),
+      resetUsedBtn: document.getElementById("resetUsedBtn"),
+      categoryLabel: document.getElementById("categoryLabel"),
+      categorySelect: document.getElementById("categorySelect"),
+      searchLabel: document.getElementById("searchLabel"),
+      searchQuestionInput: document.getElementById("searchQuestionInput"),
+      pickFromBankLabel: document.getElementById("pickFromBankLabel"),
+      questionPickerSelect: document.getElementById("questionPickerSelect"),
+      randomQuestionBtn: document.getElementById("randomQuestionBtn"),
+      activeQuestionTag: document.getElementById("activeQuestionTag"),
+      activeQuestionText: document.getElementById("activeQuestionText"),
+      activeQuestionCategoryPill: document.getElementById("activeQuestionCategoryPill"),
+      humanBoxTitle: document.getElementById("humanBoxTitle"),
+      humanBoxDesc: document.getElementById("humanBoxDesc"),
+      humanStatusPill: document.getElementById("humanStatusPill"),
+      studentNameLabel: document.getElementById("studentNameLabel"),
+      studentNameInput: document.getElementById("studentNameInput"),
+      humanReplyLabel: document.getElementById("humanReplyLabel"),
+      toggleHideHumanBtn: document.getElementById("toggleHideHumanBtn"),
+      humanReplyInput: document.getElementById("humanReplyInput"),
+      humanHintText: document.getElementById("humanHintText"),
+      humanCharCounter: document.getElementById("humanCharCounter"),
+      saveHumanBtn: document.getElementById("saveHumanBtn"),
+      clearHumanBtn: document.getElementById("clearHumanBtn"),
+      aiBoxTitle: document.getElementById("aiBoxTitle"),
+      aiBoxDesc: document.getElementById("aiBoxDesc"),
+      aiStyleLabel: document.getElementById("aiStyleLabel"),
+      aiStyleSelect: document.getElementById("aiStyleSelect"),
+      aiReplyLabel: document.getElementById("aiReplyLabel"),
+      aiReplyInput: document.getElementById("aiReplyInput"),
+      aiEngineNote: document.getElementById("aiEngineNote"),
+      aiCharCounter: document.getElementById("aiCharCounter"),
+      regenAiBtn: document.getElementById("regenAiBtn"),
+      prepareDuelBtn: document.getElementById("prepareDuelBtn"),
+      duelArenaCard: document.getElementById("duelArenaCard"),
+      duelArenaTitle: document.getElementById("duelArenaTitle"),
+      duelArenaDesc: document.getElementById("duelArenaDesc"),
+      shuffleDuelBtn: document.getElementById("shuffleDuelBtn"),
+      revealDuelBtn: document.getElementById("revealDuelBtn"),
+      nextRoundDuelBtn: document.getElementById("nextRoundDuelBtn"),
+      duelQuestionReminder: document.getElementById("duelQuestionReminder"),
+      duelResultBanner: document.getElementById("duelResultBanner"),
+      duelGrid: document.getElementById("duelGrid"),
+      duelHistoryCard: document.getElementById("duelHistoryCard"),
+      duelHistoryTitle: document.getElementById("duelHistoryTitle"),
+      clearDuelHistoryBtn: document.getElementById("clearDuelHistoryBtn"),
+      duelHistoryList: document.getElementById("duelHistoryList"),
+      captchaMainTitle: document.getElementById("captchaMainTitle"),
+      captchaMainDesc: document.getElementById("captchaMainDesc"),
+      captchaTypeGridBtn: document.getElementById("captchaTypeGridBtn"),
+      captchaTypeSliderBtn: document.getElementById("captchaTypeSliderBtn"),
+      captchaTypeAbsurdBtn: document.getElementById("captchaTypeAbsurdBtn"),
+      captchaRandomBtn: document.getElementById("captchaRandomBtn"),
+      captchaStreakPill: document.getElementById("captchaStreakPill"),
+      captchaSolvedPill: document.getElementById("captchaSolvedPill"),
+      captchaAttemptsPill: document.getElementById("captchaAttemptsPill"),
+      captchaModeBadge: document.getElementById("captchaModeBadge"),
+      captchaStage: document.getElementById("captchaStage"),
+      captchaFeedbackBox: document.getElementById("captchaFeedbackBox"),
+      footerNote: document.getElementById("footerNote")
+    };
+
+    function setTextIfExists(el, value) {
+      if (el) {
+        el.textContent = value;
+      }
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.es[key] || key;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function showToast(message, tone = "info") {
+      dom.toastWrap.innerHTML = "";
+      const box = document.createElement("div");
+      box.className = `toast-box toast-${tone}`;
+      box.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" aria-label="Close" style="font-weight:900; padding:2px 6px;">✕</button>`;
+      box.querySelector("button").addEventListener("click", () => box.remove());
+      dom.toastWrap.appendChild(box);
+      window.setTimeout(() => {
+        if (box.parentNode) box.remove();
+      }, 3200);
+    }
+
+    function getCurrentQuestion() {
+      return QUESTIONS_500.find((q) => q.id === state.currentQuestionId) || QUESTIONS_500[0];
+    }
+
+    function getCategoryLabel(catId) {
+      const c = CATEGORIES.find((item) => item.id === catId);
+      return c ? c[state.lang] : catId;
+    }
+
+    function getFilteredQuestions() {
+      const qTerm = state.searchQuery.trim().toLowerCase();
+      return QUESTIONS_500.filter((item) => {
+        const matchesCat = state.selectedCategory === "all" || item.category === state.selectedCategory;
+        if (!matchesCat) return false;
+        if (!qTerm) return true;
+        return item.es.toLowerCase().includes(qTerm) || item.en.toLowerCase().includes(qTerm) || String(item.id).includes(qTerm);
+      });
+    }
+
+    function generateAiReplyForCurrent(style = state.aiStyle) {
+      return buildQuestionAlignedTeenReply(getCurrentQuestion(), style, state.lang);
+    }
+
+    function jumpToAndFocusDuel() {
+      state.activeTab = "duel";
+      state.duelFocused = true;
+      renderHeaderAndScores();
+      renderDuelArena();
+      if (dom.duelArenaCard) {
+        dom.duelArenaCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      window.setTimeout(() => {
+        state.duelFocused = false;
+        if (dom.duelArenaCard) {
+          dom.duelArenaCard.classList.remove("duel-arena-focus");
+        }
+      }, 1800);
+    }
+
+    function buildDuelPair(humanText, aiText, studentName) {
+      const humanFirst = Math.random() < 0.5;
+      const first = humanFirst
+        ? { slot: "A", source: "human", text: humanText, authorName: studentName }
+        : { slot: "A", source: "ai", text: aiText, authorName: "IA" };
+      const second = humanFirst
+        ? { slot: "B", source: "ai", text: aiText, authorName: "IA" }
+        : { slot: "B", source: "human", text: humanText, authorName: studentName };
+      return [first, second];
+    }
+
+    function prepareDuel() {
+      const humanText = (state.humanReplySaved || dom.humanReplyInput.value).trim();
+      const aiText = (dom.aiReplyInput.value || state.aiReplyText || "").trim();
+
+      if (!humanText) {
+        showToast(
+          state.lang === "es"
+            ? "Falta la respuesta del alumno/a para armar el duelo de 2 frases."
+            : "The student reply is missing for the 2-option duel.",
+          "warning"
+        );
+        dom.humanReplyInput.focus();
+        return;
+      }
+
+      if (!aiText) {
+        showToast(
+          state.lang === "es"
+            ? "Falta la respuesta de la IA."
+            : "The AI reply is missing.",
+          "warning"
+        );
+        dom.aiReplyInput.focus();
+        return;
+      }
+
+      state.humanReplySaved = humanText;
+      state.aiReplyText = aiText;
+      state.studentName = dom.studentNameInput.value.trim();
+      state.duelOptions = buildDuelPair(humanText, aiText, state.studentName);
+      state.selectedSlot = null;
+      state.isRevealed = false;
+
+      if (!state.usedQuestionIds.includes(state.currentQuestionId)) {
+        state.usedQuestionIds.push(state.currentQuestionId);
+      }
+
+      renderAll();
+      showToast(
+        state.lang === "es"
+          ? "¡Duelo listo! Opción A y Opción B barajadas."
+          : "Duel ready! Option A and Option B shuffled.",
+        "success"
+      );
+    }
+
+    function shuffleExistingDuel() {
+      if (state.duelOptions.length !== 2 || state.isRevealed) return;
+      const humanItem = state.duelOptions.find((o) => o.source === "human");
+      const aiItem = state.duelOptions.find((o) => o.source === "ai");
+      if (!humanItem || !aiItem) return;
+      state.duelOptions = buildDuelPair(humanItem.text, aiItem.text, humanItem.authorName);
+      state.selectedSlot = null;
+      renderAll();
+      showToast(
+        state.lang === "es" ? "Opciones A y B barajadas." : "Options A and B shuffled.",
+        "info"
+      );
+    }
+
+    function revealDuel() {
+      if (state.duelOptions.length !== 2) {
+        showToast(
+          state.lang === "es"
+            ? "Primero guarda la respuesta humana y pulsa 'Barajar y empezar duelo'."
+            : "Save the student reply and click 'Shuffle & start duel' first.",
+          "warning"
+        );
+        return;
+      }
+      if (state.isRevealed) return;
+
+      state.isRevealed = true;
+      const aiOption = state.duelOptions.find((o) => o.source === "ai");
+      const classGuessedRight = Boolean(state.selectedSlot && aiOption && state.selectedSlot === aiOption.slot);
+
+      if (classGuessedRight) {
+        state.scoreClass += 1;
+      } else {
+        state.scoreAi += 1;
+      }
+
+      const qObj = getCurrentQuestion();
+      state.duelHistory.unshift({
+        round: state.round,
+        lang: state.lang,
+        question: qObj[state.lang],
+        pickedSlot: state.selectedSlot,
+        aiSlot: aiOption ? aiOption.slot : "A",
+        classGuessedRight
+      });
+
+      renderAll();
+    }
+
+    function startNextRoundDuel() {
+      state.round += 1;
+      state.humanReplySaved = "";
+      state.studentName = "";
+      state.duelOptions = [];
+      state.selectedSlot = null;
+      state.isRevealed = false;
+      dom.humanReplyInput.value = "";
+      dom.studentNameInput.value = "";
+
+      const filtered = getFilteredQuestions();
+      const unused = filtered.filter((q) => !state.usedQuestionIds.includes(q.id));
+      const pool = unused.length > 0 ? unused : (filtered.length > 0 ? filtered : QUESTIONS_500);
+      const nextQ = pool[Math.floor(Math.random() * pool.length)];
+      state.currentQuestionId = nextQ.id;
+
+      state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+      dom.aiReplyInput.value = state.aiReplyText;
+
+      renderAll();
+      showToast(
+        state.lang === "es"
+          ? `Ronda ${state.round}: nueva pregunta cargada.`
+          : `Round ${state.round}: new question loaded.`,
+        "info"
+      );
+    }
+
+    /* =========================================================================
+       5. MINIJUEGO EXTRA: 'DEMUESTRA QUE NO ERES UN ROBOT' (CAPTCHA)
+    ========================================================================= */
+    const GRID_CHALLENGES = [
+      {
+        id: "not-robot-habit",
+        esTitle: "Selecciona todas las casillas con cosas que NO haría un robot",
+        enTitle: "Select all tiles with things a robot would NOT do",
+        esSub: "Marca las respuestas puramente humanas (3 casillas correctas).",
+        enSub: "Pick the purely human actions (3 correct tiles).",
+        tiles: [
+          { emoji: "😴", es: "Quedarse dormido", en: "Fall asleep", valid: true },
+          { emoji: "🧮", es: "Sumar 2+2", en: "Add 2+2", valid: false },
+          { emoji: "🍦", es: "Mancharse de helado", en: "Drop ice cream", valid: true },
+          { emoji: "💾", es: "Leer un archivo", en: "Read a file", valid: false },
+          { emoji: "🦋", es: "Distraerse mirando nubes", en: "Daydream at clouds", valid: true },
+          { emoji: "⚡", es: "Cargar batería", en: "Charge battery", valid: false },
+          { emoji: "🔁", es: "Repetir un bucle", en: "Run a loop", valid: false },
+          { emoji: "🌡️", es: "Medir voltaje", en: "Check voltage", valid: false },
+          { emoji: "📡", es: "Enviar señal", en: "Send signal", valid: false }
+        ]
+      },
+      {
+        id: "fruits-only",
+        esTitle: "Selecciona todas las casillas que muestran FRUTAS",
+        enTitle: "Select all tiles showing FRUITS",
+        enSub: "Ignore tools, objects, and vehicles.",
+        esSub: "Ignora herramientas, objetos y vehículos.",
+        tiles: [
+          { emoji: "🍎", es: "Manzana", en: "Apple", valid: true },
+          { emoji: "🔨", es: "Martillo", en: "Hammer", valid: false },
+          { emoji: "🍌", es: "Plátano", en: "Banana", valid: true },
+          { emoji: "🚗", es: "Coche", en: "Car", valid: false },
+          { emoji: "🍓", es: "Fresa", en: "Strawberry", valid: true },
+          { emoji: "🔑", es: "Llave", en: "Key", valid: false },
+          { emoji: "📎", es: "Clip", en: "Paperclip", valid: false },
+          { emoji: "🍇", es: "Uvas", en: "Grapes", valid: true },
+          { emoji: "⌚", es: "Reloj", en: "Watch", valid: false }
+        ]
+      },
+      {
+        id: "sky-things",
+        esTitle: "Selecciona todas las casillas relacionadas con el CIELO o el CLIMA",
+        enTitle: "Select all tiles related to the SKY or WEATHER",
+        esSub: "Marca las casillas de sol, lluvia, arcoíris o estrellas.",
+        enSub: "Pick sun, rain, rainbow, or stars.",
+        tiles: [
+          { emoji: "☀️", es: "Sol", en: "Sun", valid: true },
+          { emoji: "🍕", es: "Pizza", en: "Pizza", valid: false },
+          { emoji: "🌧️", es: "Lluvia", en: "Rain", valid: true },
+          { emoji: "👟", es: "Zapatilla", en: "Sneaker", valid: false },
+          { emoji: "🌈", es: "Arcoíris", en: "Rainbow", valid: true },
+          { emoji: "📚", es: "Libros", en: "Books", valid: false },
+          { emoji: "⭐", es: "Estrella", en: "Star", valid: true },
+          { emoji: "🪑", es: "Silla", en: "Chair", valid: false },
+          { emoji: "🎸", es: "Guitarra", en: "Guitar", valid: false }
+        ]
+      }
+    ];
+
+    const ABSURD_CHALLENGES = [
+      {
+        id: "polite-phrase",
+        esTitle: "CAPTCHA absurdo: escribe exactamente la palabra HUMANO en mayúsculas",
+        enTitle: "Absurd CAPTCHA: type the exact word HUMAN in uppercase",
+        esSub: "Un robot podría escribir 'robot'; tú escribe HUMANO.",
+        enSub: "A bot might write 'robot'; type HUMAN.",
+        kind: "phrase",
+        expected: "HUMAN"
+      },
+      {
+        id: "reverse-word",
+        esTitle: "CAPTCHA absurdo: escribe la palabra SOL al revés",
+        enTitle: "Absurd CAPTCHA: type the word SUN backwards",
+        esSub: "Pista: tres letras empezando por la última.",
+        enSub: "Hint: three letters starting from the end.",
+        kind: "phrase",
+        expected: "NUS"
+      },
+      {
+        id: "evasive-button",
+        esTitle: "CAPTCHA esquivo: pulsa el botón 'SOY HUMANO' aunque intente moverse",
+        enTitle: "Evasive CAPTCHA: click 'I AM HUMAN' even if it tries to dodge",
+        esSub: "Acerca el cursor o pulsa con calma para atraparlo.",
+        enSub: "Move near it or tap carefully to catch it.",
+        kind: "evasive"
+      }
+    ];
+
+    function createCaptchaChallenge(forcedType = state.captchaType) {
+      state.captchaType = forcedType;
+      if (forcedType === "grid") {
+        const template = GRID_CHALLENGES[Math.floor(Math.random() * GRID_CHALLENGES.length)];
+        return {
+          kind: "grid",
+          template,
+          selectedIndices: []
+        };
+      }
+      if (forcedType === "slider") {
+        const targetPos = 25 + Math.floor(Math.random() * 51); // 25..75
+        return {
+          kind: "slider",
+          targetPos,
+          currentPos: 8
+        };
+      }
+      const abs = ABSURD_CHALLENGES[Math.floor(Math.random() * ABSURD_CHALLENGES.length)];
+      return {
+        kind: abs.kind,
+        template: abs,
+        typedValue: "",
+        evasiveCaught: false
+      };
+    }
+
+    function recordCaptchaAttempt(passed, customMsg) {
+      state.captchaAttempts += 1;
+      dom.captchaFeedbackBox.classList.remove("hidden");
+      if (passed) {
+        state.captchaStreak += 1;
+        state.captchaSolved += 1;
+        dom.captchaFeedbackBox.className = "result-banner result-win";
+        dom.captchaFeedbackBox.textContent =
+          customMsg ||
+          (state.lang === "es"
+            ? "✅ ¡Prueba superada! Has demostrado que NO eres un robot."
+            : "✅ Challenge passed! You proved you are NOT a robot.");
+      } else {
+        state.captchaStreak = 0;
+        dom.captchaFeedbackBox.className = "result-banner result-danger";
+        dom.captchaFeedbackBox.textContent =
+          customMsg ||
+          (state.lang === "es"
+            ? "🤖 ¡Alerta de robot! Revisa tu selección e inténtalo de nuevo."
+            : "🤖 Robot alert! Check your answer and try again.");
+      }
+      renderHeaderAndScores();
+    }
+
+    function renderCaptchaStage() {
+      if (!state.captchaChallenge) {
+        state.captchaChallenge = createCaptchaChallenge(state.captchaType);
+      }
+      const ch = state.captchaChallenge;
+
+      const modeLabels = {
+        grid: state.lang === "es" ? "Tipo: Cuadrícula 3x3" : "Type: 3x3 Grid",
+        slider: state.lang === "es" ? "Tipo: Deslizador" : "Type: Slider",
+        absurd: state.lang === "es" ? "Tipo: CAPTCHA absurdo" : "Type: Absurd CAPTCHA"
+      };
+      dom.captchaModeBadge.textContent = modeLabels[ch.kind] || modeLabels.grid;
+
+      if (ch.kind === "grid") {
+        const title = state.lang === "es" ? ch.template.esTitle : ch.template.enTitle;
+        const sub = state.lang === "es" ? ch.template.esSub : ch.template.enSub;
+        dom.captchaStage.innerHTML = `
+          <div class="captcha-prompt-header">
+            <h3 class="captcha-prompt-title">${escapeHtml(title)}</h3>
+            <p class="captcha-prompt-sub">${escapeHtml(sub)}</p>
+          </div>
+          <div class="grid-3x3" id="captchaGrid3x3">
+            ${ch.template.tiles
+              .map((tile, idx) => {
+                const isSel = ch.selectedIndices.includes(idx);
+                const label = state.lang === "es" ? tile.es : tile.en;
+                return `
+                  <button type="button" data-tile-idx="${idx}" class="tile-btn ${isSel ? "selected" : ""}">
+                    <span class="tile-emoji" aria-hidden="true">${tile.emoji}</span>
+                    <span>${escapeHtml(label)}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+          <div class="captcha-footer-actions">
+            <span class="pill">${state.lang === "es" ? "Seleccionadas" : "Selected"}: ${ch.selectedIndices.length}</span>
+            <div style="display: flex; gap: 10px;">
+              <button id="verifyGridBtn" type="button" class="btn btn-primary">
+                ${state.lang === "es" ? "✓ Verificar selección" : "✓ Verify selection"}
+              </button>
+              <button id="newSameCaptchaBtn" type="button" class="btn btn-secondary">
+                ${state.lang === "es" ? "Otro reto" : "New challenge"}
+              </button>
+            </div>
+          </div>
+        `;
+
+        dom.captchaStage.querySelectorAll("[data-tile-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-tile-idx"));
+            if (ch.selectedIndices.includes(idx)) {
+              ch.selectedIndices = ch.selectedIndices.filter((n) => n !== idx);
+            } else {
+              ch.selectedIndices.push(idx);
+            }
+            renderCaptchaStage();
+          });
+        });
+
+        document.getElementById("verifyGridBtn").addEventListener("click", () => {
+          const expectedIndices = ch.template.tiles
+            .map((tile, i) => (tile.valid ? i : -1))
+            .filter((i) => i !== -1);
+          const selSorted = [...ch.selectedIndices].sort((a, b) => a - b);
+          const expSorted = [...expectedIndices].sort((a, b) => a - b);
+          const exactMatch =
+            selSorted.length === expSorted.length &&
+            selSorted.every((val, i) => val === expSorted[i]);
+
+          if (exactMatch) {
+            recordCaptchaAttempt(true);
+            state.captchaChallenge = createCaptchaChallenge("grid");
+            renderCaptchaStage();
+          } else {
+            recordCaptchaAttempt(false);
+          }
+        });
+
+        document.getElementById("newSameCaptchaBtn").addEventListener("click", () => {
+          dom.captchaFeedbackBox.classList.add("hidden");
+          state.captchaChallenge = createCaptchaChallenge("grid");
+          renderCaptchaStage();
+        });
+        return;
+      }
+
+      if (ch.kind === "slider") {
+        const title =
+          state.lang === "es"
+            ? "Alinea la pieza 🤖 dentro de la zona verde humana"
+            : "Align the 🤖 piece inside the green human zone";
+        const sub =
+          state.lang === "es"
+            ? "Arrastra el deslizador con precisión humana y pulsa Comprobar."
+            : "Drag the slider with human precision and click Check.";
+
+        dom.captchaStage.innerHTML = `
+          <div class="captcha-prompt-header">
+            <h3 class="captcha-prompt-title">${escapeHtml(title)}</h3>
+            <p class="captcha-prompt-sub">${escapeHtml(sub)}</p>
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-track-visual">
+              <div class="slider-target-zone" style="left: ${ch.targetPos - 6}%; width: 12%;"></div>
+              <div id="sliderPiece" class="slider-piece" style="left: calc(${ch.currentPos}% - 20px);">🤖</div>
+            </div>
+            <input id="captchaRangeInput" type="range" min="0" max="100" value="${ch.currentPos}" aria-label="Slider alignment" />
+            <div class="meta-footer" style="margin-top: 10px;">
+              <span>${state.lang === "es" ? "Posición" : "Position"}: <strong id="sliderPosText">${ch.currentPos}%</strong></span>
+              <span>${state.lang === "es" ? "Objetivo" : "Target"}: ~${ch.targetPos}%</span>
+            </div>
+          </div>
+          <div class="captcha-footer-actions">
+            <span></span>
+            <div style="display: flex; gap: 10px;">
+              <button id="verifySliderBtn" type="button" class="btn btn-primary">
+                ${state.lang === "es" ? "✓ Comprobar alineación" : "✓ Check alignment"}
+              </button>
+              <button id="newSameCaptchaBtn" type="button" class="btn btn-secondary">
+                ${state.lang === "es" ? "Otro deslizador" : "New slider"}
+              </button>
+            </div>
+          </div>
+        `;
+
+        const rangeEl = document.getElementById("captchaRangeInput");
+        const pieceEl = document.getElementById("sliderPiece");
+        const posTextEl = document.getElementById("sliderPosText");
+
+        rangeEl.addEventListener("input", (e) => {
+          ch.currentPos = Number(e.target.value);
+          pieceEl.style.left = `calc(${ch.currentPos}% - 20px)`;
+          posTextEl.textContent = `${ch.currentPos}%`;
+        });
+
+        document.getElementById("verifySliderBtn").addEventListener("click", () => {
+          const diff = Math.abs(ch.currentPos - ch.targetPos);
+          if (diff <= 7) {
+            recordCaptchaAttempt(
+              true,
+              state.lang === "es"
+                ? `✅ ¡Alineación perfecta (margen de ${diff}%)! No eres un robot.`
+                : `✅ Spot-on alignment (${diff}% margin)! You are not a robot.`
+            );
+            state.captchaChallenge = createCaptchaChallenge("slider");
+            renderCaptchaStage();
+          } else {
+            recordCaptchaAttempt(
+              false,
+              state.lang === "es"
+                ? `🤖 Te quedaste a ${diff}% de la zona verde. ¡Inténtalo otra vez!`
+                : `🤖 You were ${diff}% away from the green zone. Try again!`
+            );
+          }
+        });
+
+        document.getElementById("newSameCaptchaBtn").addEventListener("click", () => {
+          dom.captchaFeedbackBox.classList.add("hidden");
+          state.captchaChallenge = createCaptchaChallenge("slider");
+          renderCaptchaStage();
+        });
+        return;
+      }
+
+      // Absurd CAPTCHA (phrase or evasive)
+      const title = state.lang === "es" ? ch.template.esTitle : ch.template.enTitle;
+      const sub = state.lang === "es" ? ch.template.esSub : ch.template.enSub;
+
+      if (ch.kind === "phrase") {
+        dom.captchaStage.innerHTML = `
+          <div class="captcha-prompt-header">
+            <h3 class="captcha-prompt-title">${escapeHtml(title)}</h3>
+            <p class="captcha-prompt-sub">${escapeHtml(sub)}</p>
+          </div>
+          <div style="max-width: 440px; margin: 16px auto;">
+            <input id="absurdPhraseInput" type="text" class="input-control" value="${escapeHtml(ch.typedValue || "")}" placeholder="..." />
+          </div>
+          <div class="captcha-footer-actions">
+            <span></span>
+            <div style="display: flex; gap: 10px;">
+              <button id="verifyAbsurdPhraseBtn" type="button" class="btn btn-primary">
+                ${state.lang === "es" ? "✓ Validar" : "✓ Validate"}
+              </button>
+              <button id="newSameCaptchaBtn" type="button" class="btn btn-secondary">
+                ${state.lang === "es" ? "Otro absurdo" : "Another absurd one"}
+              </button>
+            </div>
+          </div>
+        `;
+
+        const inputEl = document.getElementById("absurdPhraseInput");
+        inputEl.addEventListener("input", (e) => {
+          ch.typedValue = e.target.value;
+        });
+
+        document.getElementById("verifyAbsurdPhraseBtn").addEventListener("click", () => {
+          const clean = (inputEl.value || "").trim();
+          if (clean === ch.template.expected) {
+            recordCaptchaAttempt(true);
+            state.captchaChallenge = createCaptchaChallenge("absurd");
+            renderCaptchaStage();
+          } else {
+            recordCaptchaAttempt(false);
+          }
+        });
+
+        document.getElementById("newSameCaptchaBtn").addEventListener("click", () => {
+          dom.captchaFeedbackBox.classList.add("hidden");
+          state.captchaChallenge = createCaptchaChallenge("absurd");
+          renderCaptchaStage();
+        });
+        return;
+      }
+
+      // Evasive button CAPTCHA
+      dom.captchaStage.innerHTML = `
+        <div class="captcha-prompt-header">
+          <h3 class="captcha-prompt-title">${escapeHtml(title)}</h3>
+          <p class="captcha-prompt-sub">${escapeHtml(sub)}</p>
+        </div>
+        <div id="evasiveArena" class="evasive-arena">
+          <button id="evasiveHumanBtn" type="button" class="evasive-btn">
+            ${state.lang === "es" ? "🧑 SOY HUMANO" : "🧑 I AM HUMAN"}
+          </button>
+        </div>
+        <div class="captcha-footer-actions">
+          <span class="pill">${state.lang === "es" ? "Reflejos humanos" : "Human reflexes"}</span>
+          <button id="newSameCaptchaBtn" type="button" class="btn btn-secondary">
+            ${state.lang === "es" ? "Otro reto absurdo" : "Another absurd challenge"}
+          </button>
+        </div>
+      `;
+
+      const arena = document.getElementById("evasiveArena");
+      const dodgeBtn = document.getElementById("evasiveHumanBtn");
+      let dodges = 0;
+
+      function moveDodgeBtn() {
+        if (dodges >= 4) return;
+        dodges += 1;
+        const maxX = Math.max(20, arena.clientWidth - dodgeBtn.offsetWidth - 28);
+        const maxY = Math.max(16, arena.clientHeight - dodgeBtn.offsetHeight - 24);
+        const randX = Math.floor(Math.random() * maxX);
+        const randY = Math.floor(Math.random() * maxY);
+        dodgeBtn.style.position = "absolute";
+        dodgeBtn.style.left = `${randX}px`;
+        dodgeBtn.style.top = `${randY}px`;
+      }
+
+      dodgeBtn.addEventListener("mouseenter", moveDodgeBtn);
+      dodgeBtn.addEventListener("click", () => {
+        recordCaptchaAttempt(
+          true,
+          state.lang === "es"
+            ? "✅ ¡Atrapado! Reflejos 100% humanos."
+            : "✅ Caught it! 100% human reflexes."
+        );
+        state.captchaChallenge = createCaptchaChallenge("absurd");
+        renderCaptchaStage();
+      });
+
+      document.getElementById("newSameCaptchaBtn").addEventListener("click", () => {
+        dom.captchaFeedbackBox.classList.add("hidden");
+        state.captchaChallenge = createCaptchaChallenge("absurd");
+        renderCaptchaStage();
+      });
+    }
+
+    /* =========================================================================
+       6. RENDERIZADO COMPLETO DE LA APLICACIÓN
+    ========================================================================= */
+    function renderHeaderAndScores() {
+      dom.appTitle.textContent = t("appTitle");
+      dom.appSubtitle.textContent = t("appSubtitle");
+      dom.langEsBtn.classList.toggle("active", state.lang === "es");
+      dom.langEnBtn.classList.toggle("active", state.lang === "en");
+
+      dom.tabDuelBtn.textContent = t("tabDuel");
+      dom.tabCaptchaBtn.textContent = t("tabCaptcha");
+      dom.tabDuelBtn.classList.toggle("active", state.activeTab === "duel");
+      dom.tabCaptchaBtn.classList.toggle("active", state.activeTab === "captcha");
+
+      dom.persistentDuelLabel.textContent = t("persistentDuelLabel");
+      const hasHuman = Boolean((state.humanReplySaved || dom.humanReplyInput.value).trim());
+      const hasAi = Boolean((dom.aiReplyInput.value || state.aiReplyText || "").trim());
+      const readyCount = (hasHuman ? 1 : 0) + (hasAi ? 1 : 0);
+      dom.persistentDuelStatusBadge.textContent =
+        state.duelOptions.length === 2 ? "A vs B" : `${readyCount}/2`;
+
+      dom.labelScoreClass.textContent = t("scoreClass");
+      dom.labelScoreAi.textContent = t("scoreAi");
+      dom.labelScoreRobot.textContent = t("scoreRobot");
+      dom.scoreClassVal.textContent = String(state.scoreClass);
+      dom.scoreAiVal.textContent = String(state.scoreAi);
+      dom.scoreRobotVal.textContent = String(state.captchaSolved);
+
+      dom.captchaStreakPill.textContent = `${t("captchaStreak")}: ${state.captchaStreak}`;
+      dom.captchaSolvedPill.textContent = `${t("captchaSolved")}: ${state.captchaSolved}`;
+      dom.captchaAttemptsPill.textContent = `${t("captchaAttempts")}: ${state.captchaAttempts}`;
+      dom.footerNote.textContent = t("footerNote");
+
+      dom.duelView.classList.toggle("hidden", state.activeTab !== "duel");
+      dom.captchaView.classList.toggle("hidden", state.activeTab !== "captcha");
+    }
+
+    function renderQuestionBankControls() {
+      dom.qSectionTitle.textContent = t("qSectionTitle");
+      dom.qSectionDesc.textContent = t("qSectionDesc");
+      dom.roundPill.textContent = `${t("roundPrefix")} ${state.round}`;
+      dom.usedCountPill.textContent = `${t("usedPrefix")}: ${state.usedQuestionIds.length} / ${QUESTIONS_500.length}`;
+      dom.markUsedBtn.textContent = t("markUsedBtn");
+      dom.resetUsedBtn.textContent = t("resetUsedBtn");
+
+      dom.categoryLabel.textContent = t("categoryLabel");
+      const prevCat = state.selectedCategory;
+      dom.categorySelect.innerHTML = CATEGORIES.map(
+        (c) => `<option value="${c.id}">${escapeHtml(c[state.lang])}</option>`
+      ).join("");
+      dom.categorySelect.value = prevCat;
+
+      dom.searchLabel.textContent = t("searchLabel");
+      dom.searchQuestionInput.placeholder = t("searchPlaceholder");
+      dom.pickFromBankLabel.textContent = t("pickFromBankLabel");
+      dom.randomQuestionBtn.textContent = t("randomQuestionBtn");
+
+      const filtered = getFilteredQuestions();
+      const listForSelect = filtered.length > 0 ? filtered : QUESTIONS_500;
+      if (!listForSelect.some((item) => item.id === state.currentQuestionId)) {
+        state.currentQuestionId = listForSelect[0].id;
+      }
+
+      dom.questionPickerSelect.innerHTML = listForSelect
+        .map((item) => {
+          const usedTag = state.usedQuestionIds.includes(item.id) ? " [✓]" : "";
+          const preview = item[state.lang].slice(0, 68) + (item[state.lang].length > 68 ? "…" : "");
+          return `<option value="${item.id}">#${item.id}${usedTag} — ${escapeHtml(preview)}</option>`;
+        })
+        .join("");
+      dom.questionPickerSelect.value = String(state.currentQuestionId);
+
+      const activeQ = getCurrentQuestion();
+      dom.activeQuestionTag.textContent = `${t("activeQuestionTag")} #${activeQ.id} / ${QUESTIONS_500.length}`;
+      dom.activeQuestionText.textContent = activeQ[state.lang];
+      dom.activeQuestionCategoryPill.textContent = getCategoryLabel(activeQ.category);
+    }
+
+    function renderInputPanels() {
+      const humanInputEl = dom.humanReplyInput || document.getElementById("humanReplyInput");
+      const studentNameEl = dom.studentNameInput || document.getElementById("studentNameInput");
+      const aiInputEl = dom.aiReplyInput || document.getElementById("aiReplyInput");
+      const aiStyleEl = dom.aiStyleSelect || document.getElementById("aiStyleSelect");
+      const humanCounterEl = dom.humanCharCounter || document.getElementById("humanCharCounter");
+      const aiCounterEl = dom.aiCharCounter || document.getElementById("aiCharCounter");
+      const humanStatusEl = dom.humanStatusPill || document.getElementById("humanStatusPill");
+      const aiStatusEl = dom.aiStatusPill || document.getElementById("aiStatusPill");
+      const toggleHideBtn = dom.toggleHideHumanBtn || document.getElementById("toggleHideHumanBtn");
+
+      setTextIfExists(dom.humanBoxTitle, t("humanBoxTitle"));
+      setTextIfExists(dom.humanBoxDesc, t("humanBoxDesc"));
+      setTextIfExists(dom.studentNameLabel, t("studentNameLabel"));
+      if (studentNameEl) {
+        studentNameEl.placeholder = t("studentNamePlaceholder");
+      }
+      setTextIfExists(dom.humanReplyLabel, t("humanReplyLabel"));
+      setTextIfExists(toggleHideBtn, state.maskHumanTyping ? t("showTyping") : t("hideTyping"));
+      if (humanInputEl) {
+        humanInputEl.placeholder = t("humanReplyPlaceholder");
+        humanInputEl.style.webkitTextSecurity = state.maskHumanTyping ? "disc" : "none";
+      }
+      setTextIfExists(dom.humanHintText, t("humanHintText"));
+      setTextIfExists(humanCounterEl, `${humanInputEl ? humanInputEl.value.length : 0} / 320`);
+      setTextIfExists(dom.saveHumanBtn, t("saveHumanBtn"));
+      setTextIfExists(dom.clearHumanBtn, t("clearHumanBtn"));
+
+      if (humanStatusEl) {
+        if (state.humanReplySaved) {
+          humanStatusEl.textContent = state.lang === "es" ? "Guardada ✓" : "Saved ✓";
+          humanStatusEl.className = "pill";
+          humanStatusEl.style.background = "var(--success-soft)";
+          humanStatusEl.style.color = "#065f46";
+        } else {
+          humanStatusEl.textContent = state.lang === "es" ? "Pendiente" : "Pending";
+          humanStatusEl.className = "pill pill-human";
+          humanStatusEl.style.background = "";
+          humanStatusEl.style.color = "";
+        }
+      }
+
+      setTextIfExists(dom.aiBoxTitle, t("aiBoxTitle"));
+      setTextIfExists(dom.aiBoxDesc, t("aiBoxDesc"));
+      setTextIfExists(dom.aiStyleLabel, t("aiStyleLabel"));
+      setTextIfExists(dom.aiReplyLabel, t("aiReplyLabel"));
+      setTextIfExists(dom.aiEngineNote, t("aiEngineNote"));
+      setTextIfExists(aiCounterEl, `${aiInputEl ? aiInputEl.value.length : 0} / 320`);
+      setTextIfExists(dom.regenAiBtn, t("regenAiBtn"));
+      setTextIfExists(dom.prepareDuelBtn, t("prepareDuelBtn"));
+
+      const styleLabels = {
+        es: {
+          camuflado: "Camuflado (parece humana)",
+          ingenioso: "Ingenioso / divertido",
+          reflexivo: "Reflexivo / curioso",
+          directo: "Corto y directo"
+        },
+        en: {
+          camuflado: "Stealth (sounds human)",
+          ingenioso: "Witty / funny",
+          reflexivo: "Thoughtful / curious",
+          directo: "Short & direct"
+        }
+      };
+      const curStyles = styleLabels[state.lang] || styleLabels.es;
+      const prevStyle = state.aiStyle;
+      if (aiStyleEl) {
+        aiStyleEl.innerHTML = Object.entries(curStyles)
+          .map(([val, label]) => `<option value="${val}">${escapeHtml(label)}</option>`)
+          .join("");
+        aiStyleEl.value = prevStyle;
+      }
+
+      setTextIfExists(aiStatusEl, state.lang === "es" ? "Lista" : "Ready");
+    }
+
+    function renderDuelArena() {
+      dom.duelArenaTitle.textContent = t("duelArenaTitle");
+      dom.duelArenaDesc.textContent = t("duelArenaDesc");
+      dom.shuffleDuelBtn.textContent = t("shuffleDuelBtn");
+      dom.revealDuelBtn.textContent = t("revealDuelBtn");
+      dom.nextRoundDuelBtn.textContent = t("nextRoundDuelBtn");
+      dom.duelArenaCard.classList.toggle("duel-arena-focus", state.duelFocused);
+
+      const activeQ = getCurrentQuestion();
+      dom.duelQuestionReminder.textContent =
+        (state.lang === "es" ? "Pregunta: " : "Question: ") + activeQ[state.lang];
+
+      const hasDuel = state.duelOptions.length === 2;
+      dom.shuffleDuelBtn.disabled = !hasDuel || state.isRevealed;
+      dom.revealDuelBtn.disabled = !hasDuel || state.isRevealed;
+
+      if (!hasDuel) {
+        dom.duelResultBanner.classList.add("hidden");
+        dom.duelGrid.innerHTML = `
+          <div class="option-card">
+            <div>
+              <div class="option-top">
+                <span class="option-letter">${escapeHtml(t("optionLabel"))} A</span>
+                <span class="pill">${escapeHtml(t("hiddenAuthor"))}</span>
+              </div>
+              <div class="placeholder-box">
+                ${
+                  state.lang === "es"
+                    ? "Escribe la respuesta del alumno y pulsa 'Barajar y empezar duelo' para llenar Opción A y Opción B."
+                    : "Enter the student reply and click 'Shuffle & start duel' to populate Option A and Option B."
+                }
+              </div>
+            </div>
+          </div>
+          <div class="option-card">
+            <div>
+              <div class="option-top">
+                <span class="option-letter">${escapeHtml(t("optionLabel"))} B</span>
+                <span class="pill">${escapeHtml(t("hiddenAuthor"))}</span>
+              </div>
+              <div class="placeholder-box">
+                ${
+                  state.lang === "es"
+                    ? "Aquí aparecerá la segunda respuesta (humana o de IA) en orden aleatorio."
+                    : "The second reply (human or AI) will appear here in randomized order."
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        dom.duelGrid.innerHTML = state.duelOptions
+          .map((opt) => {
+            const isPicked = state.selectedSlot === opt.slot;
+            const isAi = opt.source === "ai";
+            let cardClass = "option-card";
+            if (state.isRevealed) {
+              cardClass += isAi ? " revealed-ai" : " revealed-human";
+            } else if (isPicked) {
+              cardClass += " picked";
+            }
+
+            let authorBadge = `<span class="pill">${escapeHtml(t("hiddenAuthor"))}</span>`;
+            if (state.isRevealed) {
+              if (isAi) {
+                authorBadge = `<span class="pill pill-ai">${escapeHtml(t("aiBadge"))}</span>`;
+              } else {
+                const namePart = opt.authorName ? ` (${escapeHtml(opt.authorName)})` : "";
+                authorBadge = `<span class="pill pill-human">${escapeHtml(t("humanBadge"))}${namePart}</span>`;
+              }
+            }
+
+            const btnText = isPicked ? t("pickedOptionBtn") : t("pickOptionBtn");
+
+            return `
+              <article class="${cardClass}">
+                <div>
+                  <div class="option-top">
+                    <span class="option-letter">${escapeHtml(t("optionLabel"))} ${escapeHtml(opt.slot)}</span>
+                    ${authorBadge}
+                  </div>
+                  <p class="option-phrase">“${escapeHtml(opt.text)}”</p>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    data-pick-slot="${opt.slot}"
+                    ${state.isRevealed ? "disabled" : ""}
+                    class="btn ${isPicked ? "btn-primary" : "btn-secondary"}"
+                    style="width: 100%;"
+                  >
+                    ${escapeHtml(btnText)}
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        dom.duelGrid.querySelectorAll("[data-pick-slot]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (state.isRevealed) return;
+            const slot = btn.getAttribute("data-pick-slot");
+            state.selectedSlot = state.selectedSlot === slot ? null : slot;
+            renderDuelArena();
+          });
+        });
+
+        if (state.isRevealed) {
+          const aiOpt = state.duelOptions.find((o) => o.source === "ai");
+          const guessed = Boolean(state.selectedSlot && aiOpt && state.selectedSlot === aiOpt.slot);
+          dom.duelResultBanner.classList.remove("hidden");
+
+          if (!state.selectedSlot) {
+            dom.duelResultBanner.className = "result-banner result-neutral";
+            dom.duelResultBanner.textContent =
+              state.lang === "es"
+                ? `Revelado: la respuesta de la IA era la Opción ${aiOpt ? aiOpt.slot : ""}. (+1 punto para la IA)`
+                : `Revealed: the AI reply was Option ${aiOpt ? aiOpt.slot : ""}. (+1 point for AI)`;
+          } else if (guessed) {
+            dom.duelResultBanner.className = "result-banner result-win";
+            dom.duelResultBanner.textContent =
+              state.lang === "es"
+                ? `🎉 ¡Acierto de la clase! La Opción ${aiOpt.slot} era la IA. (+1 punto para la Clase)`
+                : `🎉 Class guessed right! Option ${aiOpt.slot} was the AI. (+1 point for Class)`;
+          } else {
+            dom.duelResultBanner.className = "result-banner result-ai-win";
+            dom.duelResultBanner.textContent =
+              state.lang === "es"
+                ? `🤖 ¡La IA engañó a la clase! Era la Opción ${aiOpt.slot}. (+1 punto para la IA)`
+                : `🤖 AI fooled the class! It was Option ${aiOpt.slot}. (+1 point for AI)`;
+          }
+        } else {
+          dom.duelResultBanner.classList.add("hidden");
+        }
+      }
+
+      dom.duelHistoryTitle.textContent = t("duelHistoryTitle");
+      dom.clearDuelHistoryBtn.textContent = t("clearDuelHistoryBtn");
+
+      if (state.duelHistory.length > 0) {
+        dom.duelHistoryCard.classList.remove("hidden");
+        dom.duelHistoryList.innerHTML = state.duelHistory
+          .map((h) => {
+            const verdict = h.classGuessedRight
+              ? (state.lang === "es" ? "Clase +1" : "Class +1")
+              : (state.lang === "es" ? "IA +1" : "AI +1");
+            return `
+              <div class="history-item">
+                <div>
+                  <strong>${escapeHtml(t("roundPrefix"))} ${h.round}:</strong> ${escapeHtml(h.question)}
+                </div>
+                <span class="pill pill-primary">${escapeHtml(verdict)} · IA = ${escapeHtml(h.aiSlot)}</span>
+              </div>
+            `;
+          })
+          .join("");
+      } else {
+        dom.duelHistoryCard.classList.add("hidden");
+      }
+    }
+
+    function renderCaptchaTab() {
+      dom.captchaMainTitle.textContent = t("captchaMainTitle");
+      dom.captchaMainDesc.textContent = t("captchaMainDesc");
+      dom.captchaTypeGridBtn.textContent = t("captchaTypeGridBtn");
+      dom.captchaTypeSliderBtn.textContent = t("captchaTypeSliderBtn");
+      dom.captchaTypeAbsurdBtn.textContent = t("captchaTypeAbsurdBtn");
+      dom.captchaRandomBtn.textContent = t("captchaRandomBtn");
+      renderCaptchaStage();
+    }
+
+    function renderAll() {
+      renderHeaderAndScores();
+      renderQuestionBankControls();
+      renderInputPanels();
+      renderDuelArena();
+      renderCaptchaTab();
+    }
+
+    /* =========================================================================
+       7. EVENTOS
+    ========================================================================= */
+    function bindEvents() {
+      dom.langEsBtn.addEventListener("click", () => {
+        state.lang = "es";
+        document.documentElement.lang = "es";
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderAll();
+      });
+
+      dom.langEnBtn.addEventListener("click", () => {
+        state.lang = "en";
+        document.documentElement.lang = "en";
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderAll();
+      });
+
+      dom.tabDuelBtn.addEventListener("click", () => {
+        state.activeTab = "duel";
+        renderHeaderAndScores();
+      });
+
+      dom.persistentDuelBtn.addEventListener("click", () => {
+        jumpToAndFocusDuel();
+      });
+
+      dom.tabCaptchaBtn.addEventListener("click", () => {
+        state.activeTab = "captcha";
+        renderHeaderAndScores();
+        renderCaptchaStage();
+      });
+
+      dom.resetScoresBtn.addEventListener("click", () => {
+        state.scoreClass = 0;
+        state.scoreAi = 0;
+        state.captchaStreak = 0;
+        state.captchaSolved = 0;
+        state.captchaAttempts = 0;
+        renderAll();
+        showToast(
+          state.lang === "es" ? "Marcadores reiniciados." : "Scoreboards reset.",
+          "info"
+        );
+      });
+
+      dom.categorySelect.addEventListener("change", (e) => {
+        state.selectedCategory = e.target.value;
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderAll();
+      });
+
+      dom.searchQuestionInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        renderQuestionBankControls();
+      });
+
+      dom.questionPickerSelect.addEventListener("change", (e) => {
+        state.currentQuestionId = Number(e.target.value);
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderAll();
+      });
+
+      dom.randomQuestionBtn.addEventListener("click", () => {
+        const filtered = getFilteredQuestions();
+        const unused = filtered.filter((q) => !state.usedQuestionIds.includes(q.id));
+        const pool = unused.length > 0 ? unused : (filtered.length > 0 ? filtered : QUESTIONS_500);
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        state.currentQuestionId = picked.id;
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderAll();
+      });
+
+      dom.markUsedBtn.addEventListener("click", () => {
+        if (!state.usedQuestionIds.includes(state.currentQuestionId)) {
+          state.usedQuestionIds.push(state.currentQuestionId);
+          renderQuestionBankControls();
+          showToast(
+            state.lang === "es" ? "Pregunta marcada como usada." : "Question marked as used.",
+            "info"
+          );
+        }
+      });
+
+      dom.resetUsedBtn.addEventListener("click", () => {
+        state.usedQuestionIds = [];
+        renderQuestionBankControls();
+        showToast(
+          state.lang === "es" ? "Historial de 500 preguntas reiniciado." : "500-question usage history reset.",
+          "info"
+        );
+      });
+
+      dom.toggleHideHumanBtn.addEventListener("click", () => {
+        state.maskHumanTyping = !state.maskHumanTyping;
+        renderInputPanels();
+        dom.humanReplyInput.focus();
+      });
+
+      dom.humanReplyInput.addEventListener("input", () => {
+        dom.humanCharCounter.textContent = `${dom.humanReplyInput.value.length} / 320`;
+      });
+
+      dom.saveHumanBtn.addEventListener("click", () => {
+        const txt = dom.humanReplyInput.value.trim();
+        if (!txt) {
+          showToast(
+            state.lang === "es" ? "Escribe primero la respuesta del alumno/a." : "Type the student reply first.",
+            "warning"
+          );
+          dom.humanReplyInput.focus();
+          return;
+        }
+        state.humanReplySaved = txt;
+        state.studentName = dom.studentNameInput.value.trim();
+        renderInputPanels();
+        showToast(
+          state.lang === "es" ? "Respuesta humana guardada." : "Student reply saved.",
+          "success"
+        );
+      });
+
+      dom.clearHumanBtn.addEventListener("click", () => {
+        state.humanReplySaved = "";
+        state.studentName = "";
+        dom.humanReplyInput.value = "";
+        dom.studentNameInput.value = "";
+        renderInputPanels();
+      });
+
+      dom.aiStyleSelect.addEventListener("change", (e) => {
+        state.aiStyle = e.target.value;
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderInputPanels();
+      });
+
+      dom.aiReplyInput.addEventListener("input", (e) => {
+        state.aiReplyText = e.target.value;
+        dom.aiCharCounter.textContent = `${e.target.value.length} / 320`;
+      });
+
+      dom.regenAiBtn.addEventListener("click", () => {
+        state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+        dom.aiReplyInput.value = state.aiReplyText;
+        renderInputPanels();
+      });
+
+      dom.prepareDuelBtn.addEventListener("click", prepareDuel);
+      dom.shuffleDuelBtn.addEventListener("click", shuffleExistingDuel);
+      dom.revealDuelBtn.addEventListener("click", revealDuel);
+      dom.nextRoundDuelBtn.addEventListener("click", startNextRoundDuel);
+
+      dom.clearDuelHistoryBtn.addEventListener("click", () => {
+        state.duelHistory = [];
+        renderDuelArena();
+      });
+
+      // CAPTCHA controls
+      dom.captchaTypeGridBtn.addEventListener("click", () => {
+        dom.captchaFeedbackBox.classList.add("hidden");
+        state.captchaChallenge = createCaptchaChallenge("grid");
+        renderCaptchaStage();
+      });
+
+      dom.captchaTypeSliderBtn.addEventListener("click", () => {
+        dom.captchaFeedbackBox.classList.add("hidden");
+        state.captchaChallenge = createCaptchaChallenge("slider");
+        renderCaptchaStage();
+      });
+
+      dom.captchaTypeAbsurdBtn.addEventListener("click", () => {
+        dom.captchaFeedbackBox.classList.add("hidden");
+        state.captchaChallenge = createCaptchaChallenge("absurd");
+        renderCaptchaStage();
+      });
+
+      dom.captchaRandomBtn.addEventListener("click", () => {
+        dom.captchaFeedbackBox.classList.add("hidden");
+        const kinds = ["grid", "slider", "absurd"];
+        const chosen = kinds[Math.floor(Math.random() * kinds.length)];
+        state.captchaChallenge = createCaptchaChallenge(chosen);
+        renderCaptchaStage();
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      state.aiReplyText = generateAiReplyForCurrent(state.aiStyle);
+      dom.aiReplyInput.value = state.aiReplyText;
+      state.captchaChallenge = createCaptchaChallenge("grid");
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

@@ -1074,6 +1074,21 @@ const games = [
     image: "assets/game-covers/unanimo.png",
     previewUrl: "games/unanimo.html",
     playUrl: "games/unanimo.html"
+  },
+  {
+    id: 57,
+    title: "¿Humano o IA?",
+    category: "Educativo",
+    collection: "Filosofía",
+    mode: "Clase / grupo",
+    duration: "15-30 min",
+    description:
+      "Un duelo para clase: un alumno escribe una respuesta, la IA otra, y la clase tiene que adivinar cuál es la de la máquina. Incluye retos CAPTCHA para demostrar que no eres un robot.",
+    longDescription:
+      "Elige una de las 500 preguntas del banco (en español o inglés), un alumno escribe su respuesta y se empareja con una respuesta de IA en estilo adolescente. Se barajan como Opción A y B, la clase vota y se revela quién es quién. El modo Anti-Robot propone desafíos tipo CAPTCHA (cuadrícula 3x3, deslizador, CAPTCHA absurdo). Funciona sin conexión.",
+    gradient: "linear-gradient(135deg, rgba(79,70,229,0.92), rgba(13,148,136,0.85))",
+    previewUrl: "games/humano_o_ia_duelo_simple_anti_robot_captcha.html",
+    playUrl: "games/humano_o_ia_duelo_simple_anti_robot_captcha.html"
   }
 ];
 
@@ -1143,7 +1158,8 @@ const gameTranslations = {
     53: { title: "Doxa and Episteme", description: "Uncover the culprit hidden among 12 suspects by asking about their appearance. Eliminate the innocent without ruling out the guilty one.", longDescription: "A deduction game in which the witness answers only from the suspects' appearance, and you have 10 questions to accuse the culprit." },
     54: { title: "Path of Philosophy", description: "A platformer through the history of philosophy, from Miletus to Nietzsche: jump, dodge and discover the ideas of the great thinkers.", longDescription: "Run and jump through the worlds of each philosophical era, dodge traps, collect ideas and quotes from the great philosophers and learn what each school defended." },
     55: { title: "Madrid Metro: the Railway Challenge", description: "Test your memory of the Madrid Metro network: plan routes, guess stations from photos and put each line's stops in order.", longDescription: "A challenge on Lines 1–12, the Ramal and Metro Ligero (ML1, ML2, ML3): pick lines, a transfer and a destination to find the shortest route, recognise stations by their architecture or type every stop of a line in order." },
-    56: { title: "Unanimo", description: "A pen-and-paper classroom game: a word is projected and everyone writes 8 associations. The more people match your words, the more points you score.", longDescription: "Up to 40 players write at once about a history or geography topic (French Revolution, Industrial Revolution, world wars, economic sectors...). When time is up, lists are compared and each word repeated by N people scores N points." }
+    56: { title: "Unanimo", description: "A pen-and-paper classroom game: a word is projected and everyone writes 8 associations. The more people match your words, the more points you score.", longDescription: "Up to 40 players write at once about a history or geography topic (French Revolution, Industrial Revolution, world wars, economic sectors...). When time is up, lists are compared and each word repeated by N people scores N points." },
+    57: { title: "Human or AI?", description: "A classroom duel: a student writes an answer, the AI writes another, and the class must guess which one came from the machine. Includes CAPTCHA challenges to prove you're not a robot.", longDescription: "Pick one of 500 bank questions (in Spanish or English), a student writes an answer and it is paired with a teenager-style AI answer. They are shuffled as Option A and B, the class votes and the identities are revealed. The Anti-Robot mode offers CAPTCHA-style challenges (3x3 grid, slider, absurd CAPTCHA). Works offline." }
   }
 };
 
