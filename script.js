@@ -1046,13 +1046,13 @@ const games = [
     title: "Unanimo",
     category: "Educativo",
     collection: "Geografía",
-    alsoIn: ["Revolución Francesa", "Revolución Industrial", "Revolución Rusa", "Primera Guerra Mundial", "Segunda Guerra Mundial"],
+    alsoIn: ["Filosofía", "Revolución Francesa", "Revolución Industrial", "Revolución Rusa", "Primera Guerra Mundial", "Segunda Guerra Mundial"],
     mode: "Clase / grupo",
     duration: "15-30 min",
     description:
-      "Un juego de papel y boli para clase: se proyecta una palabra y todos escriben 8 asociaciones. Cuantos más coincidan con tus palabras, más puntos.",
+      "Un juego de mesa para clase: se proyecta una palabra y todos escriben 8 asociaciones. Cuantos más coincidan con tus palabras, más puntos.",
     longDescription:
-      "Hasta 40 participantes escriben a la vez sobre un tema de historia o geografía (Revolución Francesa, Revolución Industrial, guerras mundiales, sectores económicos...). Al acabar el tiempo se ponen las listas en común y cada palabra repetida por N personas suma N puntos.",
+      "De 2 a 30 participantes escriben a la vez (en papel o en el móvil) sobre un tema de filosofía, historia o geografía, con 13 categorías de palabras. Al acabar el tiempo, el presentador toca los nombres de quienes coincidieron y cada palabra repetida por N personas suma N puntos. Incluye temporizador, marcador general, podio final y glosario temático.",
     gradient: "linear-gradient(135deg, rgba(31,58,147,0.9), rgba(212,175,55,0.85))",
     image: "assets/game-covers/unanimo.png",
     previewUrl: "games/unanimo.html",
@@ -1141,7 +1141,7 @@ const gameTranslations = {
     53: { title: "Doxa and Episteme", description: "Uncover the culprit hidden among 12 suspects by asking about their appearance. Eliminate the innocent without ruling out the guilty one.", longDescription: "A deduction game in which the witness answers only from the suspects' appearance, and you have 10 questions to accuse the culprit." },
     54: { title: "Path of Philosophy", description: "A platformer through the history of philosophy, from Miletus to Nietzsche: jump, dodge and discover the ideas of the great thinkers.", longDescription: "Run and jump through the worlds of each philosophical era, dodge traps, collect ideas and quotes from the great philosophers and learn what each school defended." },
     55: { title: "Madrid Metro: the Railway Challenge", description: "Test your memory of the Madrid Metro network: plan routes, guess stations from photos and put each line's stops in order.", longDescription: "A challenge on Lines 1–12, the Ramal and Metro Ligero (ML1, ML2, ML3): pick lines, a transfer and a destination to find the shortest route, recognise stations by their architecture or type every stop of a line in order." },
-    56: { title: "Unanimo", description: "A pen-and-paper classroom game: a word is projected and everyone writes 8 associations. The more people match your words, the more points you score.", longDescription: "Up to 40 players write at once about a history or geography topic (French Revolution, Industrial Revolution, world wars, economic sectors...). When time is up, lists are compared and each word repeated by N people scores N points." },
+    56: { title: "Unanimo", description: "A classroom board game: a word is projected and everyone writes 8 associations. The more people match your words, the more points you score.", longDescription: "From 2 to 30 players write at once (on paper or on their phones) about a philosophy, history or geography topic, with 13 word categories. When time is up, the presenter taps the names of those who matched and each word repeated by N people scores N points. Includes a timer, a general scoreboard, a final podium and a thematic glossary." },
     57: { title: "Human or AI?", description: "A classroom duel: a student writes an answer, the AI writes another, and the class must guess which one came from the machine. Includes CAPTCHA challenges to prove you're not a robot.", longDescription: "Pick one of 500 bank questions (in Spanish or English), a student writes an answer and it is paired with a teenager-style AI answer. They are shuffled as Option A and B, the class votes and the identities are revealed. The Anti-Robot mode offers CAPTCHA-style challenges (3x3 grid, slider, absurd CAPTCHA). Works offline." }
   }
 };
